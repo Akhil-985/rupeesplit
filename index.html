@@ -665,41 +665,37 @@ function doPost(e) {
       getSheet("Settlements").appendRow([s.id, "'" + s.date, s.amountPaise / 100, s.count, s.note || ""]);
     } else if (action === "saveMonthPlan") {
       const sh = getSheet("MonthlyPlans");
-      const rows = sh.getDataRange().getDisplayValues();
-      for (let i = rows.length - 1; i >= 1; i--) {
-        if (rows[i][0] === body.month) sh.deleteRow(i + 1);
+      const disp = sh.getDataRange().getDisplayValues();
+      const raw = sh.getDataRange().getValues();
+      const kept = [];
+      for (let i = 1; i < disp.length; i++) {
+        if (!disp[i][0] || disp[i][0] === body.month) continue;
+        // Month from the display value (re-prefixed so Sheets keeps it as text); other cells raw.
+        kept.push(["'" + disp[i][0], raw[i][1], raw[i][2], raw[i][3], raw[i][4]]);
       }
       const plan = body.plan;
-      Object.keys(plan.budgets || {}).forEach(typeKey => {
+      const keys = Object.keys(plan.budgets || {});
+      keys.forEach(typeKey => {
         const parts = typeKey.split("::");
-        sh.appendRow(["'" + body.month, plan.salaryPaise / 100, parts[0], parts[1], plan.budgets[typeKey] / 100]);
+        kept.push(["'" + body.month, plan.salaryPaise / 100, parts[0], parts[1], plan.budgets[typeKey] / 100]);
       });
+      // Keep the salary even when the month has no category budgets yet.
+      if (keys.length === 0) kept.push(["'" + body.month, plan.salaryPaise / 100, "", "", ""]);
+      writeTable("MonthlyPlans", ["Month", "Salary (INR)", "Scope", "Type Name", "Budget (INR)"], kept);
     } else if (action === "saveTypes") {
-      const sh = getSheet("Types");
-      sh.clear();
-      sh.appendRow(["Scope", "Type Name", "Default Budget (INR)", "Wife Pool (Yes/No)", "Rollover (Yes/No)"]);
-      (body.types || []).forEach(t => {
-        sh.appendRow([t.scope, t.name, t.defaultBudgetPaise / 100, t.wifePool ? "Yes" : "No", t.rollover ? "Yes" : "No"]);
-      });
+      writeTable("Types",
+        ["Scope", "Type Name", "Default Budget (INR)", "Wife Pool (Yes/No)", "Rollover (Yes/No)"],
+        (body.types || []).map(t => [t.scope, t.name, t.defaultBudgetPaise / 100, t.wifePool ? "Yes" : "No", t.rollover ? "Yes" : "No"]));
     } else if (action === "saveCards") {
-      const sh = getSheet("Cards");
-      sh.clear();
-      sh.appendRow(["Card Name", "Default Cashback %"]);
-      (body.cards || []).forEach(c => sh.appendRow([c.name, c.rate]));
+      writeTable("Cards", ["Card Name", "Default Cashback %"],
+        (body.cards || []).map(c => [c.name, c.rate]));
     } else if (action === "saveRecurring") {
-      const sh = getSheet("Recurring");
-      sh.clear();
-      sh.appendRow(["ID", "Scope", "Type", "Amount (INR)", "PayerType", "Paid By", "Day", "Label"]);
-      (body.recurring || []).forEach(r => {
-        sh.appendRow([r.id, r.scope, r.typeName, r.amountPaise / 100, r.payerType, r.payerLabel, r.day || 1, r.label || ""]);
-      });
+      writeTable("Recurring",
+        ["ID", "Scope", "Type", "Amount (INR)", "PayerType", "Paid By", "Day", "Label"],
+        (body.recurring || []).map(r => [r.id, r.scope, r.typeName, r.amountPaise / 100, r.payerType, r.payerLabel, r.day || 1, r.label || ""]));
     } else if (action === "clearTransactions") {
-      const txSh = getSheet("Transactions");
-      txSh.clear();
-      txSh.appendRow(["ID", "Date", "Month", "Scope", "Type", "Amount (INR)", "PayerType", "Paid By", "Est Cashback (INR)", "Needs Settle", "Settled", "Note"]);
-      const stSh = getSheet("Settlements");
-      stSh.clear();
-      stSh.appendRow(["ID", "Date", "Amount (INR)", "Count", "Note"]);
+      writeTable("Transactions", ["ID", "Date", "Month", "Scope", "Type", "Amount (INR)", "PayerType", "Paid By", "Est Cashback (INR)", "Needs Settle", "Settled", "Note"], []);
+      writeTable("Settlements", ["ID", "Date", "Amount (INR)", "Count", "Note"], []);
     }
 
     return jsonOut({ ok: true, db: readFullDb() });
@@ -804,6 +800,27 @@ function ensureSheetsSeeded() {
   const rSh = getSheet("Recurring");
   if (rSh.getLastRow() === 0) {
     rSh.appendRow(["ID", "Scope", "Type", "Amount (INR)", "PayerType", "Paid By", "Day", "Label"]);
+  }
+}
+
+// Overwrites a tab in ONE write (header + rows), then clears leftover old rows/columns.
+// The tab is never left empty mid-save, unlike clear() followed by appendRow per row.
+function writeTable(name, header, rows) {
+  const sh = getSheet(name);
+  const width = header.length;
+  const data = [header].concat(rows.map(r => {
+    const row = r.slice(0, width);
+    while (row.length < width) row.push("");
+    return row;
+  }));
+  sh.getRange(1, 1, data.length, width).setValues(data);
+  const lastRow = sh.getLastRow();
+  const lastCol = sh.getLastColumn();
+  if (lastRow > data.length) {
+    sh.getRange(data.length + 1, 1, lastRow - data.length, Math.max(width, lastCol)).clearContent();
+  }
+  if (lastCol > width) {
+    sh.getRange(1, width + 1, data.length, lastCol - width).clearContent();
   }
 }
 
