@@ -253,8 +253,11 @@
             </div>
           </div>
           <div class="flex items-center gap-2">
+            <button id="btn-open-recurring" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white px-3 py-2 rounded-xl transition">
+              <i data-lucide="repeat" class="w-3.5 h-3.5"></i> Recurring
+            </button>
             <button id="btn-toggle-history" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white px-3 py-2 rounded-xl transition">
-              <i data-lucide="history" class="w-3.5 h-3.5"></i> Past Months
+              <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i> All Months
             </button>
             <button id="btn-manage-buckets" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white px-3 py-2 rounded-xl transition">
               <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Split Month
@@ -278,15 +281,22 @@
         </div>
       </div>
 
-      <!-- Past Months History Drawer -->
-      <div id="past-months-panel" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 sheet-shadow space-y-3 animate-slide-up">
-        <div class="flex items-center justify-between">
+      <!-- Past & Future Months Planning Drawer -->
+      <div id="past-months-panel" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 sheet-shadow space-y-4 animate-slide-up">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-bold text-slate-900">Past Months Overview</h3>
-            <p class="text-xs text-slate-500">Tap any month to view its exact split &amp; entries</p>
+            <h3 class="text-sm font-bold text-slate-900">Past &amp; Future Month Plans</h3>
+            <p class="text-xs text-slate-500">Jump to any past or upcoming month to view or create its breakup</p>
           </div>
           <button id="btn-close-history" type="button" class="p-1.5 rounded-lg bg-slate-100 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
+
+        <form id="form-plan-future-month" class="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+          <span class="text-xs font-bold text-slate-700 px-1">Plan a Month:</span>
+          <input id="input-plan-month" type="month" required class="px-2.5 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500">
+          <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition">Create / Open Breakup</button>
+        </form>
+
         <div id="past-months-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
       </div>
 
@@ -553,6 +563,41 @@
     </div>
   </div>
 
+  <!-- MODAL: RECURRING MONTHLY EXPENSES -->
+  <div id="modal-recurring" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[90vh] overflow-y-auto animate-slide-up space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Recurring Monthly Expenses</h3>
+          <p class="text-xs text-slate-500">Fixed monthly bills (Rent, Wi-Fi, Maid, SIP, OTT) — 1-tap apply to <span id="rec-modal-month" class="font-bold text-slate-700">Dec 2026</span></p>
+        </div>
+        <button id="btn-close-recurring-modal" type="button" class="p-1.5 rounded-xl bg-slate-100 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div id="recurring-list" class="space-y-2"></div>
+
+      <button id="btn-apply-all-recurring" type="button" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-40 text-white text-xs font-bold shadow-sm transition">
+        Apply All Pending to This Month
+      </button>
+
+      <form id="form-new-recurring" class="border-t border-slate-100 pt-4 space-y-2.5">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Add Recurring Template</p>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="rec-name" type="text" required placeholder="Label (e.g. Rent, Wi-Fi, Maid)" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl">
+          <input id="rec-amount" type="number" step="0.01" min="0.01" required placeholder="Amount ₹" class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="rec-type-select" required class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"></select>
+          <select id="rec-payer-select" required class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="rec-day" type="number" min="1" max="28" value="1" required placeholder="Day of month (1-28)" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl">
+          <button type="submit" class="py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Save Recurring</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg"></div>
 
@@ -641,6 +686,13 @@ function doPost(e) {
       sh.clear();
       sh.appendRow(["Card Name", "Default Cashback %"]);
       (body.cards || []).forEach(c => sh.appendRow([c.name, c.rate]));
+    } else if (action === "saveRecurring") {
+      const sh = getSheet("Recurring");
+      sh.clear();
+      sh.appendRow(["ID", "Scope", "Type", "Amount (INR)", "PayerType", "Paid By", "Day", "Label"]);
+      (body.recurring || []).forEach(r => {
+        sh.appendRow([r.id, r.scope, r.typeName, r.amountPaise / 100, r.payerType, r.payerLabel, r.day || 1, r.label || ""]);
+      });
     } else if (action === "clearTransactions") {
       const txSh = getSheet("Transactions");
       txSh.clear();
@@ -698,7 +750,14 @@ function readFullDb() {
     note: r[4] || ""
   }));
 
-  return { types, cards, monthlyPlans, transactions, settlements };
+  const recurring = getSheet("Recurring").getDataRange().getDisplayValues().slice(1).filter(r => r[0]).map(r => ({
+    id: r[0], scope: r[1] === "Personal" ? "Personal" : "Household", typeName: r[2],
+    amountPaise: Math.round((parseFloat(r[3]) || 0) * 100),
+    payerType: r[4] || "husband_bank", payerLabel: r[5] || "My UPI / Bank",
+    day: parseInt(r[6], 10) || 1, label: r[7] || r[2]
+  }));
+
+  return { types, cards, monthlyPlans, transactions, settlements, recurring };
 }
 
 function ensureSheetsSeeded() {
@@ -742,6 +801,10 @@ function ensureSheetsSeeded() {
   if (sSh.getLastRow() === 0) {
     sSh.appendRow(["ID", "Date", "Amount (INR)", "Count", "Note"]);
   }
+  const rSh = getSheet("Recurring");
+  if (rSh.getLastRow() === 0) {
+    rSh.appendRow(["ID", "Scope", "Type", "Amount (INR)", "PayerType", "Paid By", "Day", "Label"]);
+  }
 }
 
 function getSheet(name) {
@@ -782,7 +845,8 @@ function jsonOut(obj) {
             '2026-12': { salaryPaise: 10000000, budgets }
           },
           transactions: [],
-          settlements: []
+          settlements: [],
+          recurring: []
         };
       }
 
@@ -915,6 +979,7 @@ function jsonOut(obj) {
           const data = await res.json();
           if (data.ok && data.db) {
             db = data.db;
+            if (!Array.isArray(db.recurring)) db.recurring = [];
             saveLocalDb();
             const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             syncStatusText = 'Sheet DB synced ' + t;
@@ -1223,19 +1288,30 @@ function jsonOut(obj) {
           ? `${pending.length} household spend${pending.length > 1 ? 's' : ''} awaiting reimbursement`
           : 'All settled up!';
 
-        // Past Months History
-        const histMonths = [];
-        for (let i = 0; i < 6; i++) histMonths.push(shiftMonth(currentMonth, -i));
+        // Past & Future Months List
+        const todayYm = getTodayISO().slice(0, 7);
+        const planInput = document.getElementById('input-plan-month');
+        if (!planInput.value) planInput.value = shiftMonth(currentMonth, 1);
+
+        const monthSet = new Set(Object.keys(db.monthlyPlans));
+        for (let i = 3; i >= -3; i--) monthSet.add(shiftMonth(todayYm, i));
+        monthSet.add(currentMonth);
+        const histMonths = Array.from(monthSet).sort().reverse();
+
         const histEl = document.getElementById('past-months-list');
         histEl.innerHTML = histMonths.map(ym => {
           const p = db.monthlyPlans[ym];
           const sal = p ? p.salaryPaise : 0;
           const sp = getMonthTxs(ym).reduce((s, t) => s + t.amountPaise, 0);
+          const isFuture = ym > todayYm;
+          const badge = p
+            ? (isFuture ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-100 text-brand-800">Future Plan</span>' : '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">Planned</span>')
+            : (isFuture ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-50 text-sky-700">Upcoming</span>' : '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">Empty</span>');
           return `
             <button type="button" data-jump-month="${ym}" class="text-left p-3 rounded-xl border transition ${ym === currentMonth ? 'border-brand-500 bg-brand-50/60' : 'border-slate-200 hover:bg-slate-50'}">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-extrabold text-slate-900">${formatMonthLabel(ym)}</span>
-                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${p ? 'Planned' : 'Empty'}</span>
+                ${badge}
               </div>
               <div class="flex justify-between text-[11px] text-slate-600 tabular-nums mt-1.5">
                 <span>Pool: ${fmtINR(sal)}</span>
@@ -1452,6 +1528,110 @@ function jsonOut(obj) {
         apiPost({ action: 'saveMonthPlan', month: ym, plan: db.monthlyPlans[ym] });
       }
 
+      function isRecurringLoggedInMonth(rec, ym) {
+        return db.transactions.some(t => t.month === ym && t.id === ('rec_' + rec.id + '_' + ym));
+      }
+
+      function applySingleRecurring(rec, ym) {
+        if (isRecurringLoggedInMonth(rec, ym)) return false;
+        const typeObj = db.types.find(t => t.scope === rec.scope && t.name === rec.typeName);
+        let cashbackPaise = 0;
+        if (rec.payerType === 'husband_cc') {
+          const cardName = rec.payerLabel.replace(' (CC)', '');
+          const card = db.cards.find(c => c.name === cardName);
+          if (card) cashbackPaise = Math.round(rec.amountPaise * (card.rate / 100));
+        }
+        const dayStr = String(Math.min(28, Math.max(1, rec.day || 1))).padStart(2, '0');
+        const tx = {
+          id: 'rec_' + rec.id + '_' + ym,
+          date: ym + '-' + dayStr,
+          month: ym,
+          scope: rec.scope,
+          typeName: rec.typeName,
+          amountPaise: rec.amountPaise,
+          payerType: rec.payerType,
+          payerLabel: rec.payerLabel,
+          cashbackPaise,
+          needsReimburse: rec.scope === 'Household' && rec.payerType !== 'wife' && !!(typeObj && typeObj.wifePool),
+          settled: false,
+          note: rec.label + ' (Recurring)'
+        };
+        db.transactions.push(tx);
+        apiPost({ action: 'addTx', tx });
+        return true;
+      }
+
+      function openRecurringModal() {
+        db.recurring = db.recurring || [];
+        document.getElementById('rec-modal-month').textContent = formatMonthLabel(currentMonth);
+
+        const typeSel = document.getElementById('rec-type-select');
+        typeSel.innerHTML = db.types.map(t => `<option value="${escapeHtml(t.scope + '::' + t.name)}">${escapeHtml(t.scope + ' → ' + t.name)}</option>`).join('');
+
+        const payerSel = document.getElementById('rec-payer-select');
+        payerSel.innerHTML = [
+          `<option value="husband_bank|My UPI / Bank">My UPI / Bank</option>`,
+          `<option value="wife|Paid by Wife">Paid by Wife</option>`,
+          ...db.cards.map(c => `<option value="husband_cc|${escapeHtml(c.name)} (CC)">${escapeHtml(c.name)} (CC)</option>`)
+        ].join('');
+
+        const listEl = document.getElementById('recurring-list');
+        let pendingCount = 0;
+        if (!db.recurring.length) {
+          listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl">No recurring monthly expenses yet. Add Rent, Wi-Fi, Maid, SIP, or OTT below.</p>';
+        } else {
+          listEl.innerHTML = db.recurring.map(r => {
+            const done = isRecurringLoggedInMonth(r, currentMonth);
+            if (!done) pendingCount++;
+            return `
+              <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(r.label)} <span class="font-normal text-slate-500">· Day ${r.day || 1}</span></p>
+                  <p class="text-[11px] text-slate-500 truncate">${escapeHtml(r.scope)} / ${escapeHtml(r.typeName)} · ${escapeHtml(r.payerLabel)}</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-xs font-extrabold text-slate-900 tabular-nums">${fmtINR(r.amountPaise)}</span>
+                  ${done
+                    ? '<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800">Logged</span>'
+                    : `<button type="button" data-apply-rec="${r.id}" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-brand-600 text-white hover:bg-brand-700">+ Log</button>`
+                  }
+                  <button type="button" data-del-rec="${r.id}" class="p-1 text-slate-400 hover:text-rose-600" title="Remove"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const applyAllBtn = document.getElementById('btn-apply-all-recurring');
+        applyAllBtn.disabled = pendingCount === 0;
+        applyAllBtn.textContent = pendingCount > 0
+          ? `Apply ${pendingCount} Pending Recurring to ${formatMonthLabel(currentMonth)}`
+          : `All Recurring Logged for ${formatMonthLabel(currentMonth)}`;
+
+        listEl.querySelectorAll('[data-apply-rec]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const r = db.recurring.find(x => x.id === btn.dataset.applyRec);
+            if (r && applySingleRecurring(r, currentMonth)) {
+              showToast('Logged ' + r.label);
+              openRecurringModal();
+              renderAll();
+            }
+          });
+        });
+
+        listEl.querySelectorAll('[data-del-rec]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            db.recurring = db.recurring.filter(x => x.id !== btn.dataset.delRec);
+            apiPost({ action: 'saveRecurring', recurring: db.recurring });
+            openRecurringModal();
+            showToast('Recurring template removed');
+          });
+        });
+
+        document.getElementById('modal-recurring').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
       function openBucketsModal() {
         ensureMonthPlan(currentMonth, true);
         const plan = db.monthlyPlans[currentMonth];
@@ -1618,7 +1798,18 @@ function jsonOut(obj) {
       });
       document.getElementById('btn-toggle-history').addEventListener('click', () => document.getElementById('past-months-panel').classList.toggle('hidden'));
       document.getElementById('btn-close-history').addEventListener('click', () => document.getElementById('past-months-panel').classList.add('hidden'));
-      document.getElementById('btn-copy-prev-month').addEventListener('click', () => { ensureMonthPlan(currentMonth, true); showToast(`Copied split into ${formatMonthLabel(currentMonth)}`); renderAll(); });
+      document.getElementById('btn-copy-prev-month').addEventListener('click', () => { ensureMonthPlan(currentMonth, true); showToast(`Copied split into ${formatMonthLabel(currentMonth)}`); renderAll(); openBucketsModal(); });
+      document.getElementById('form-plan-future-month').addEventListener('submit', e => {
+        e.preventDefault();
+        const ym = document.getElementById('input-plan-month').value;
+        if (!ym) return;
+        currentMonth = ym;
+        drilldownKey = null;
+        document.getElementById('past-months-panel').classList.add('hidden');
+        renderAll();
+        if (db.monthlyPlans[ym]) openBucketsModal();
+        showToast('Opened ' + formatMonthLabel(ym));
+      });
       document.getElementById('btn-start-blank-month').addEventListener('click', () => { ensureMonthPlan(currentMonth, false); openBucketsModal(); renderAll(); });
       document.getElementById('btn-jump-add').addEventListener('click', () => setTab('add'));
       document.getElementById('btn-go-settle').addEventListener('click', () => setTab('settle'));
@@ -1739,6 +1930,34 @@ function jsonOut(obj) {
         document.getElementById('modal-clear-confirm').classList.add('hidden');
         showToast('Transactions cleared!');
         renderAll();
+      });
+
+      // Recurring Modal Listeners
+      document.getElementById('btn-open-recurring').addEventListener('click', openRecurringModal);
+      document.getElementById('btn-close-recurring-modal').addEventListener('click', () => document.getElementById('modal-recurring').classList.add('hidden'));
+      document.getElementById('btn-apply-all-recurring').addEventListener('click', () => {
+        let added = 0;
+        (db.recurring || []).forEach(r => { if (applySingleRecurring(r, currentMonth)) added++; });
+        if (added > 0) {
+          showToast(`Logged ${added} recurring expense${added > 1 ? 's' : ''} for ${formatMonthLabel(currentMonth)}!`);
+          openRecurringModal();
+          renderAll();
+        }
+      });
+      document.getElementById('form-new-recurring').addEventListener('submit', e => {
+        e.preventDefault();
+        const label = document.getElementById('rec-name').value.trim();
+        const amountPaise = toPaise(document.getElementById('rec-amount').value);
+        const [scope, typeName] = document.getElementById('rec-type-select').value.split('::');
+        const [payerType, payerLabel] = document.getElementById('rec-payer-select').value.split('|');
+        const day = parseInt(document.getElementById('rec-day').value, 10) || 1;
+        db.recurring = db.recurring || [];
+        db.recurring.push({ id: 'r_' + Date.now(), scope, typeName, amountPaise, payerType, payerLabel, day, label });
+        apiPost({ action: 'saveRecurring', recurring: db.recurring });
+        document.getElementById('rec-name').value = '';
+        document.getElementById('rec-amount').value = '';
+        openRecurringModal();
+        showToast('Saved recurring expense!');
       });
 
       // INIT
