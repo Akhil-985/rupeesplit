@@ -618,6 +618,14 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  // One save at a time: two overlapping requests could otherwise interleave their
+  // find-row-then-write steps or both rewrite the same tab.
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(25000);
+  } catch (err) {
+    return jsonOut({ ok: false, error: "Sheet busy, try again" });
+  }
   try {
     const body = JSON.parse(e.postData.contents);
     if (body.pin !== SECRET_PIN) return jsonOut({ ok: false, error: "Invalid PIN" });
@@ -696,11 +704,16 @@ function doPost(e) {
     } else if (action === "clearTransactions") {
       writeTable("Transactions", ["ID", "Date", "Month", "Scope", "Type", "Amount (INR)", "PayerType", "Paid By", "Est Cashback (INR)", "Needs Settle", "Settled", "Note"], []);
       writeTable("Settlements", ["ID", "Date", "Amount (INR)", "Count", "Note"], []);
+    } else {
+      // Never answer "ok" to a save this script doesn't know: the app would think it was stored.
+      return jsonOut({ ok: false, error: "Unknown action: " + action + " (deploy the latest script)" });
     }
 
     return jsonOut({ ok: true, db: readFullDb() });
   } catch (err) {
     return jsonOut({ ok: false, error: String(err) });
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -991,9 +1004,16 @@ function jsonOut(obj) {
         const msgEl = document.getElementById('sync-status-msg');
         if (!silent) msgEl.textContent = 'Refreshing from Google Sheet...';
         try {
+          // Let queued saves reach the Sheet first, so a refresh never reads (and then
+          // shows) a Sheet that is missing changes still in flight.
+          await postQueue.catch(() => {});
           const url = syncConfig.url + '?pin=' + encodeURIComponent(syncConfig.pin) + '&_t=' + Date.now();
           const res = await fetch(url, { cache: 'no-store' });
           const data = await res.json();
+          if (data.ok && data.db && postsPending > 0) {
+            // A save started while this refresh was loading; its reply carries the newer state.
+            return { ok: true };
+          }
           if (data.ok && data.db) {
             db = data.db;
             if (!Array.isArray(db.recurring)) db.recurring = [];
@@ -1022,26 +1042,53 @@ function jsonOut(obj) {
         }
       }
 
-      async function apiPost(payload) {
+      // Saves go to the Sheet ONE AT A TIME, in the order they were made.
+      // Several saves sent at once (e.g. two recurring templates added quickly) used to race:
+      // each one carries the full list, so the last to finish won and could drop the other.
+      let postQueue = Promise.resolve();
+      let postsPending = 0;
+
+      function apiPost(payload) {
         saveLocalDb();
-        if (!syncConfig.url || !isPinValid()) return;
-        try {
-          const res = await fetch(syncConfig.url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(Object.assign({ pin: syncConfig.pin }, payload))
-          });
-          const data = await res.json();
-          if (data.ok && data.db) {
-            db = data.db;
-            saveLocalDb();
-            const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            syncStatusText = 'Sheet DB synced ' + t;
-            renderAll();
-          }
-        } catch (err) {
-          // Local copy already saved; will sync when hosted/online
+        if (!syncConfig.url || !isPinValid()) {
+          syncStatusText = 'Not synced: unlock with PIN';
+          // Deferred so the caller's own "Saved ..." toast can't hide this warning.
+          setTimeout(() => showToast('Saved on this phone only. Unlock with your PIN to sync to the Sheet.'), 0);
+          renderAll();
+          return Promise.resolve();
         }
+        const body = JSON.stringify(Object.assign({ pin: syncConfig.pin }, payload));
+        postsPending++;
+        const run = async () => {
+          try {
+            const res = await fetch(syncConfig.url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body
+            });
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.error || 'Sheet rejected the save');
+            // Only the reply to the LAST queued save replaces the local copy; an earlier
+            // reply would roll back changes that are still waiting to be sent.
+            if (data.db && postsPending === 1) {
+              db = data.db;
+              if (!Array.isArray(db.recurring)) db.recurring = [];
+              saveLocalDb();
+              const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+              syncStatusText = 'Sheet DB synced ' + t;
+              renderAll();
+            }
+          } catch (err) {
+            const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            syncStatusText = 'Sync FAILED ' + t;
+            showToast('Not saved to Sheet: ' + (err && err.message ? err.message : 'network error') + '. Tap Refresh DB to check.');
+            renderAll();
+          } finally {
+            postsPending--;
+          }
+        };
+        postQueue = postQueue.then(run, run);
+        return postQueue;
       }
 
       // ==================== ROUTING ====================
