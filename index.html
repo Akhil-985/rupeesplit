@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>RupeeSplit — Couple Budget, Settlement & Cashback Tracker</title>
+  <title>RupeeSplit — Simple Couple Budget &amp; Settlement</title>
   <meta name="theme-color" content="#0b8262">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -36,355 +36,422 @@
     * { -webkit-tap-highlight-color: transparent; }
     body { font-family: 'Inter', system-ui, sans-serif; background-color: #f4f6f8; color: #0f172a; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .sheet-shadow { box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04); }
-    .modal-backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(3px); }
+    .modal-backdrop { background: rgba(15, 23, 42, 0.52); backdrop-filter: blur(4px); }
     @keyframes slideUp {
-      from { transform: translateY(16px); opacity: 0; }
+      from { transform: translateY(14px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
-    .animate-slide-up { animation: slideUp 0.2s ease-out; }
+    .animate-slide-up { animation: slideUp 0.18s ease-out; }
   </style>
 </head>
 <body class="min-h-screen pb-24 md:pb-10">
 
-  <!-- Top Header -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
-    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold text-lg shrink-0 shadow-sm">
-          ₹
+  <!-- PIN LOCK SCREEN (Option A: Enter once, remembered on device or for 24h) -->
+  <div id="pin-lock-screen" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-5 animate-slide-up">
+      <div class="text-center space-y-1.5">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-600 text-white flex items-center justify-center font-extrabold text-2xl shadow-sm">₹</div>
+        <h2 class="text-xl font-extrabold text-slate-900">Unlock RupeeSplit</h2>
+        <p class="text-xs text-slate-500">Enter your shared PIN once to sync with your Google Sheet.</p>
+      </div>
+
+      <form id="form-pin-unlock" class="space-y-3.5">
+        <div>
+          <label for="unlock-pin-input" class="block text-xs font-semibold text-slate-700 mb-1">4-Digit PIN</label>
+          <input id="unlock-pin-input" type="password" inputmode="numeric" maxlength="12" required placeholder="••••" class="w-full text-center tracking-[0.4em] text-2xl font-extrabold py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-500">
         </div>
+
+        <div>
+          <label for="unlock-remember" class="block text-xs font-semibold text-slate-700 mb-1">Remember on this device</label>
+          <select id="unlock-remember" class="w-full px-3 py-2.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="7d" selected>Remember for 1 week (7 days)</option>
+            <option value="24h">Remember for 24 hours</option>
+            <option value="forever">Stay unlocked on this device</option>
+          </select>
+        </div>
+
+        <p id="unlock-error" class="hidden text-xs text-rose-600 font-medium text-center"></p>
+
+        <button id="btn-unlock-submit" type="submit" class="w-full py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition">
+          Unlock &amp; Sync
+        </button>
+      </form>
+
+      <div class="text-center pt-1">
+        <button id="btn-skip-pin" type="button" class="text-xs font-medium text-slate-400 hover:text-slate-600 transition">
+          Preview offline without PIN
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
+    <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="btn-brand-home" type="button" class="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center font-extrabold text-base shrink-0 shadow-sm">₹</button>
         <div class="min-w-0">
-          <h1 class="text-base font-bold text-slate-900 leading-tight truncate">RupeeSplit</h1>
-          <p class="text-xs text-slate-500 truncate">Top-Down Budget &amp; Couple Settlement</p>
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate">RupeeSplit</h1>
+          <p id="header-sync-pill" class="text-[11px] text-slate-500 truncate">Ready</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <div class="flex items-center bg-slate-100 rounded-xl p-1">
-          <button id="btn-prev-month" type="button" class="p-1.5 rounded-lg hover:bg-white text-slate-600 transition" title="Previous month" aria-label="Previous month">
+        <div id="header-month-wrap" class="flex items-center bg-slate-100 rounded-xl p-0.5">
+          <button id="btn-prev-month" type="button" class="p-1.5 rounded-lg hover:bg-white text-slate-600 transition" aria-label="Previous month">
             <i data-lucide="chevron-left" class="w-4 h-4"></i>
           </button>
-          <span id="current-month-label" class="px-2.5 text-xs sm:text-sm font-semibold text-slate-800 whitespace-nowrap">Dec 2026</span>
-          <button id="btn-next-month" type="button" class="p-1.5 rounded-lg hover:bg-white text-slate-600 transition" title="Next month" aria-label="Next month">
+          <span id="current-month-label" class="px-2 text-xs font-bold text-slate-800 whitespace-nowrap">Dec 2026</span>
+          <button id="btn-next-month" type="button" class="p-1.5 rounded-lg hover:bg-white text-slate-600 transition" aria-label="Next month">
             <i data-lucide="chevron-right" class="w-4 h-4"></i>
           </button>
         </div>
 
-        <button id="btn-header-add" type="button" class="hidden sm:inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          Add Expense
+        <button id="btn-quick-sync" type="button" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Sync with Google Sheets" aria-label="Sync with Google Sheets">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
         </button>
       </div>
     </div>
 
-    <!-- Desktop Navigation Tabs -->
+    <!-- Desktop 4-Tab Nav -->
     <nav class="hidden md:block border-t border-slate-100 bg-white">
-      <div class="max-w-5xl mx-auto px-4 flex items-center gap-1" id="desktop-nav">
-        <button data-tab="overview" type="button" class="nav-btn px-4 py-3 text-sm font-semibold border-b-2 transition flex items-center gap-2">
-          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Overview
+      <div class="max-w-4xl mx-auto px-4 flex items-center gap-2">
+        <button data-tab="add" type="button" class="nav-btn px-4 py-2.5 text-sm font-semibold border-b-2 transition flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i> Quick Add
         </button>
-        <button data-tab="transactions" type="button" class="nav-btn px-4 py-3 text-sm font-semibold border-b-2 transition flex items-center gap-2">
-          <i data-lucide="receipt" class="w-4 h-4"></i> Transactions
+        <button data-tab="budget" type="button" class="nav-btn px-4 py-2.5 text-sm font-semibold border-b-2 transition flex items-center gap-2">
+          <i data-lucide="pie-chart" class="w-4 h-4"></i> Monthly Budget
         </button>
-        <button data-tab="settle" type="button" class="nav-btn px-4 py-3 text-sm font-semibold border-b-2 transition flex items-center gap-2">
+        <button data-tab="settle" type="button" class="nav-btn px-4 py-2.5 text-sm font-semibold border-b-2 transition flex items-center gap-2">
           <i data-lucide="arrow-left-right" class="w-4 h-4"></i> Settle Up
           <span id="desktop-settle-badge" class="hidden text-[11px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
         </button>
-        <button data-tab="cashback" type="button" class="nav-btn px-4 py-3 text-sm font-semibold border-b-2 transition flex items-center gap-2">
-          <i data-lucide="credit-card" class="w-4 h-4"></i> Cards &amp; Cashback
-        </button>
-        <button data-tab="setup" type="button" class="nav-btn px-4 py-3 text-sm font-semibold border-b-2 transition flex items-center gap-2">
-          <i data-lucide="sheet" class="w-4 h-4"></i> Free Sheets Sync
+        <button data-tab="more" type="button" class="nav-btn px-4 py-2.5 text-sm font-semibold border-b-2 transition flex items-center gap-2">
+          <i data-lucide="sliders" class="w-4 h-4"></i> Cards &amp; Sync
         </button>
       </div>
     </nav>
   </header>
 
-  <!-- Main Content -->
-  <main class="max-w-5xl mx-auto px-4 py-5 space-y-5">
+  <!-- MAIN CONTENT -->
+  <main class="max-w-4xl mx-auto px-4 py-5">
 
-    <!-- Sync Status Strip (shown only when connected) -->
-    <div id="sync-banner" class="hidden bg-brand-50 border border-brand-100 text-brand-900 rounded-xl px-4 py-2.5 text-xs flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <i data-lucide="cloud" class="w-4 h-4 text-brand-600 shrink-0"></i>
-        <span id="sync-banner-text">Google Sheets sync configured.</span>
-      </div>
-      <button id="btn-quick-sync" type="button" class="font-semibold text-brand-700 hover:underline shrink-0">Sync Now</button>
-    </div>
-
-    <!-- TAB 1: OVERVIEW -->
-    <section id="tab-overview" class="space-y-5">
-      <!-- Top-Down Salary Summary -->
-      <div class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <!-- ==================== TAB 1: SIMPLE SINGLE-PAGE ADD (#add) ==================== -->
+    <section id="tab-add" class="hidden max-w-md mx-auto space-y-4 animate-slide-up">
+      <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 sheet-shadow space-y-5">
+        <div class="flex items-center justify-between">
           <div>
-            <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Monthly Salary (Top-Down Pool)</p>
-            <div class="flex items-center gap-2.5 mt-1">
-              <h2 id="summary-salary" class="text-2xl sm:text-3xl font-extrabold tabular-nums">₹1,00,000.00</h2>
-              <button id="btn-edit-salary" type="button" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition" title="Edit monthly salary" aria-label="Edit monthly salary">
+            <h2 id="add-form-heading" class="text-lg font-extrabold text-slate-900">Add Expense</h2>
+            <p class="text-xs text-slate-500">Fast entry — direct link: <span class="font-mono text-brand-700">#add</span></p>
+          </div>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-500"></i>
+            <input id="quick-date" type="date" class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none w-28">
+          </label>
+        </div>
+
+        <form id="form-quick-add" class="space-y-4">
+          <input type="hidden" id="quick-edit-id">
+
+          <!-- Big Amount Input -->
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 flex items-center gap-2 focus-within:ring-2 focus-within:ring-brand-500 focus-within:border-brand-500">
+            <span class="text-2xl font-extrabold text-slate-400">₹</span>
+            <input id="quick-amount" type="number" inputmode="decimal" step="0.01" min="0.01" required placeholder="0.00" class="w-full bg-transparent text-3xl font-extrabold text-slate-900 tabular-nums focus:outline-none">
+          </div>
+
+          <!-- Bucket Pills -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-600 uppercase tracking-wide">Type / Bucket</span>
+              <button id="btn-add-page-setup-month" type="button" class="hidden text-xs font-semibold text-brand-600 hover:underline">Set up this month's split</button>
+            </div>
+            <div id="quick-bucket-pills" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Paid By Simple Toggle -->
+          <div class="space-y-2">
+            <span class="text-xs font-bold text-slate-600 uppercase tracking-wide">Paid By</span>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-paymode="wife" class="paymode-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition text-center">Wife's Pool</button>
+              <button type="button" data-paymode="husband_cc" class="paymode-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition text-center">My Card</button>
+              <button type="button" data-paymode="husband_bank" class="paymode-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition text-center">My UPI/Bank</button>
+            </div>
+
+            <!-- Card Pills (only shown when My Card is active) -->
+            <div id="quick-card-wrap" class="hidden pt-1 space-y-1.5">
+              <div id="quick-card-pills" class="flex flex-wrap gap-1.5"></div>
+              <p id="quick-auto-hint" class="text-[11px] text-slate-500"></p>
+            </div>
+          </div>
+
+          <!-- Optional Description -->
+          <div>
+            <input id="quick-desc" type="text" placeholder="Description or store (optional, e.g. Zepto, Petrol)" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+
+          <!-- Submit Buttons -->
+          <div class="flex items-center gap-2 pt-1">
+            <button id="btn-quick-save" type="submit" class="flex-1 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition active:scale-[0.99]">
+              Save Expense
+            </button>
+            <button id="btn-quick-cancel-edit" type="button" class="hidden px-4 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Recent 3 Entries Strip -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sheet-shadow space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Latest Entries</h3>
+          <button id="btn-copy-add-link" type="button" class="text-xs font-semibold text-brand-600 hover:underline flex items-center gap-1">
+            <i data-lucide="link" class="w-3.5 h-3.5"></i> Copy #add Link
+          </button>
+        </div>
+        <div id="quick-recent-list" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: MONTHLY BUDGET & HISTORY (#budget) ==================== -->
+    <section id="tab-budget" class="hidden space-y-5">
+
+      <!-- Top-Down Monthly Salary Card -->
+      <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-md space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold" id="budget-month-heading">Dec 2026 Salary Pool</p>
+            <div class="flex items-center gap-2 mt-0.5">
+              <h2 id="summary-salary" class="text-2xl sm:text-3xl font-extrabold tabular-nums">₹0.00</h2>
+              <button id="btn-edit-salary" type="button" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition" title="Edit this month's salary">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
               </button>
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <button id="btn-manage-buckets" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white px-3 py-2 rounded-xl transition">
-              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Split Buckets
+            <button id="btn-toggle-history" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white px-3 py-2 rounded-xl transition">
+              <i data-lucide="history" class="w-3.5 h-3.5"></i> Past Months
+            </button>
+            <button id="btn-manage-buckets" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white px-3 py-2 rounded-xl transition">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Split Month
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-white/10">
+        <div class="grid grid-cols-3 gap-3 pt-3 border-t border-white/10">
           <div>
             <p class="text-[11px] text-slate-400">Allocated</p>
             <p id="summary-allocated" class="text-sm sm:text-base font-bold tabular-nums mt-0.5">₹0.00</p>
           </div>
           <div>
-            <p class="text-[11px] text-slate-400">Unallocated</p>
-            <p id="summary-unallocated" class="text-sm sm:text-base font-bold tabular-nums mt-0.5 text-emerald-400">₹0.00</p>
-          </div>
-          <div>
-            <p class="text-[11px] text-slate-400">Spent This Month</p>
+            <p class="text-[11px] text-slate-400">Spent</p>
             <p id="summary-spent" class="text-sm sm:text-base font-bold tabular-nums mt-0.5 text-rose-300">₹0.00</p>
           </div>
           <div>
-            <p class="text-[11px] text-slate-400">Total Remaining</p>
-            <p id="summary-remaining" class="text-sm sm:text-base font-bold tabular-nums mt-0.5 text-sky-300">₹0.00</p>
+            <p class="text-[11px] text-slate-400">Remaining</p>
+            <p id="summary-remaining" class="text-sm sm:text-base font-bold tabular-nums mt-0.5 text-emerald-300">₹0.00</p>
           </div>
         </div>
       </div>
 
-      <!-- Pending Settlement Alert Card -->
-      <div id="overview-settlement-card" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="flex items-start gap-3">
-          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-            <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
-          </div>
+      <!-- Past Months History Drawer (collapsible) -->
+      <div id="past-months-panel" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 sheet-shadow space-y-3 animate-slide-up">
+        <div class="flex items-center justify-between">
           <div>
-            <p class="text-xs font-semibold uppercase tracking-wide text-amber-800">Wife → Husband Pending Reimbursement</p>
-            <p class="text-xl font-extrabold text-slate-900 tabular-nums mt-0.5" id="overview-pending-amount">₹0.00</p>
-            <p class="text-xs text-slate-600 mt-0.5" id="overview-pending-meta">No pending credit card spends to settle.</p>
+            <h3 class="text-sm font-bold text-slate-900">Past Months Overview</h3>
+            <p class="text-xs text-slate-500">Tap any month to inspect its exact split &amp; entries</p>
           </div>
+          <button id="btn-close-history" type="button" class="p-1.5 rounded-lg bg-slate-100 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="btn-go-settle" type="button" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
-            Review &amp; Settle
+        <div id="past-months-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- Empty Month Prompt (shown when selected month has no split yet) -->
+      <div id="empty-month-card" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center space-y-3">
+        <p class="text-sm font-bold text-slate-800" id="empty-month-title">No budget split set for this month yet</p>
+        <p class="text-xs text-slate-500 max-w-md mx-auto">Every month can have its own custom breakdown. Copy your last month's plan as a starting point, or create a fresh split.</p>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button id="btn-copy-prev-month" type="button" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition">
+            Copy Previous Month's Split
+          </button>
+          <button id="btn-start-blank-month" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+            Start Fresh Split
           </button>
         </div>
       </div>
 
-      <!-- Budget Buckets Grid -->
-      <div>
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h3 class="text-base font-bold text-slate-900">Monthly Buckets</h3>
-            <p class="text-xs text-slate-500">Tap any bucket to drill down to every ₹0.50 entry</p>
-          </div>
-          <button id="btn-add-bucket-inline" type="button" class="text-xs font-semibold text-brand-600 hover:text-brand-700 flex items-center gap-1">
-            <i data-lucide="plus-circle" class="w-4 h-4"></i> New Bucket
-          </button>
+      <!-- Pending Settlement Strip -->
+      <div id="overview-settlement-card" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold uppercase tracking-wide text-amber-800">Wife → Husband Pending</p>
+          <p id="overview-pending-amount" class="text-lg font-extrabold text-slate-900 tabular-nums">₹0.00</p>
+          <p id="overview-pending-meta" class="text-xs text-slate-600 truncate">All settled up!</p>
         </div>
-        <div id="buckets-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        <button id="btn-go-settle" type="button" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 transition">
+          Settle Up
+        </button>
       </div>
 
-      <!-- Drilldown Panel (shown when a bucket is clicked) -->
-      <div id="bucket-drilldown" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 sheet-shadow space-y-4 animate-slide-up">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+      <!-- Buckets Grid -->
+      <div id="buckets-section" class="space-y-3">
+        <div class="flex items-center justify-between">
           <div>
-            <span id="drilldown-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">Bucket</span>
-            <h3 id="drilldown-title" class="text-lg font-bold text-slate-900 mt-1">Groceries</h3>
+            <h3 class="text-sm font-bold text-slate-900">This Month's Breakdown</h3>
+            <p class="text-xs text-slate-500">Tap a bucket to drill down to every ₹0.50 entry</p>
+          </div>
+          <button id="btn-jump-add" type="button" class="inline-flex items-center gap-1 text-xs font-bold text-brand-700 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-xl transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Entry
+          </button>
+        </div>
+        <div id="buckets-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Bucket Drilldown / Full Month Ledger -->
+      <div id="bucket-drilldown" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 sheet-shadow space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h3 id="drilldown-title" class="text-sm font-bold text-slate-900">All Entries This Month</h3>
             <p id="drilldown-stats" class="text-xs text-slate-500 tabular-nums"></p>
           </div>
           <div class="flex items-center gap-2">
-            <button id="btn-drilldown-add" type="button" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Here
-            </button>
-            <button id="btn-drilldown-close" type="button" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition" aria-label="Close drilldown">
-              <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
+            <input id="filter-search" type="text" placeholder="Search..." class="w-32 sm:w-44 px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <button id="btn-drilldown-clear" type="button" class="hidden text-xs font-semibold text-brand-600 hover:underline">Show All</button>
           </div>
         </div>
         <div id="drilldown-list" class="divide-y divide-slate-100"></div>
       </div>
     </section>
 
-    <!-- TAB 2: TRANSACTIONS -->
-    <section id="tab-transactions" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 sheet-shadow space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-base font-bold text-slate-900">All Transactions</h2>
-          <span id="tx-filtered-total" class="text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg tabular-nums">Total: ₹0.00</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <input id="filter-search" type="text" placeholder="Search tag, note, store..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
-          <select id="filter-bucket" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
-            <option value="all">All Buckets</option>
-          </select>
-          <select id="filter-payer" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
-            <option value="all">All Payment Methods</option>
-            <option value="wife">Paid by Wife's Pool</option>
-            <option value="husband_cc">Paid by Husband's Credit Cards</option>
-            <option value="husband_bank">Paid by Husband's Bank/UPI</option>
-            <option value="pending">Pending Reimbursement Only</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="transactions-list" class="bg-white rounded-2xl border border-slate-200 sheet-shadow divide-y divide-slate-100 overflow-hidden"></div>
-    </section>
-
-    <!-- TAB 3: SETTLE UP -->
+    <!-- ==================== TAB 3: SETTLE UP (#settle) ==================== -->
     <section id="tab-settle" class="hidden space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 sheet-shadow space-y-4">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-amber-700">Replaces WhatsApp Tracking</p>
-            <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">Pending Reimbursements</h2>
-            <p class="text-xs text-slate-500 mt-1">Expenses you paid via Credit Card for your wife's managed buckets (like Groceries).</p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Replaces WhatsApp Tracking</p>
+            <h2 class="text-lg font-extrabold text-slate-900 mt-0.5">Pending Reimbursements</h2>
+            <p class="text-xs text-slate-500">Card spends you made for Wife's managed buckets.</p>
           </div>
-          <div class="text-left sm:text-right">
-            <p class="text-xs text-slate-500">Selected to Settle</p>
+          <div class="text-right">
+            <p class="text-[11px] text-slate-500">Selected Total</p>
             <p id="settle-selected-total" class="text-2xl font-extrabold text-amber-600 tabular-nums">₹0.00</p>
           </div>
         </div>
 
         <div id="pending-settle-list" class="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden"></div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
           <div class="flex items-center gap-2">
-            <button id="btn-select-all-pending" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 transition">Select All</button>
+            <button id="btn-select-all-pending" type="button" class="text-xs font-semibold text-slate-600 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 transition">Select All</button>
             <button id="btn-copy-wa-summary" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 rounded-xl transition">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy WhatsApp Summary
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy WhatsApp Text
             </button>
           </div>
-          <button id="btn-confirm-settle" type="button" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 disabled:opacity-40 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
-            <i data-lucide="check-circle-2" class="w-4 h-4"></i> Mark Selected as Settled
+          <button id="btn-confirm-settle" type="button" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 disabled:opacity-40 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-sm transition">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i> Mark Settled
           </button>
         </div>
       </div>
 
-      <!-- Settlement History -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 sheet-shadow space-y-3">
-        <h3 class="text-base font-bold text-slate-900">Settlement History</h3>
+        <h3 class="text-sm font-bold text-slate-900">Settlement History</h3>
         <div id="settlement-history-list" class="divide-y divide-slate-100"></div>
       </div>
     </section>
 
-    <!-- TAB 4: CREDIT CARDS & CASHBACK -->
-    <section id="tab-cashback" class="hidden space-y-5">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 sheet-shadow">
-          <p class="text-xs text-slate-500 font-medium">Card Spend This Month</p>
-          <p id="cb-total-spend" class="text-xl font-extrabold text-slate-900 tabular-nums mt-1">₹0.00</p>
-        </div>
-        <div class="bg-emerald-50 rounded-2xl border border-emerald-200 p-4">
-          <p class="text-xs text-emerald-800 font-medium">Expected Cashback (Month)</p>
-          <p id="cb-total-earned" class="text-xl font-extrabold text-emerald-700 tabular-nums mt-1">₹0.00</p>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 sheet-shadow">
-          <p class="text-xs text-slate-500 font-medium">Cashback Allocated / Used</p>
-          <p id="cb-total-allocated" class="text-xl font-extrabold text-slate-900 tabular-nums mt-1">₹0.00</p>
-        </div>
-      </div>
+    <!-- ==================== TAB 4: CARDS, CASHBACK & SYNC (#more) ==================== -->
+    <section id="tab-more" class="hidden space-y-5">
 
-      <!-- Card Breakdown -->
+      <!-- Cashback Summary -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 sheet-shadow space-y-4">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-base font-bold text-slate-900">Your Credit Cards</h3>
-            <p class="text-xs text-slate-500">Default cashback % auto-calculates when you log a card transaction</p>
+            <h3 class="text-base font-bold text-slate-900">Credit Cards &amp; Cashback</h3>
+            <p class="text-xs text-slate-500">Tracked automatically for <span id="cb-month-label">Dec 2026</span></p>
           </div>
-          <button id="btn-add-card" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white px-3 py-2 rounded-xl transition">
+          <button id="btn-add-card" type="button" class="inline-flex items-center gap-1 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white px-3 py-2 rounded-xl transition">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Card
           </button>
         </div>
-        <div id="cards-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-slate-50 rounded-xl p-3">
+            <p class="text-[11px] text-slate-500">Card Spend</p>
+            <p id="cb-total-spend" class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums mt-0.5">₹0.00</p>
+          </div>
+          <div class="bg-emerald-50 rounded-xl p-3">
+            <p class="text-[11px] text-emerald-800">Est. Cashback</p>
+            <p id="cb-total-earned" class="text-sm sm:text-base font-extrabold text-emerald-700 tabular-nums mt-0.5">₹0.00</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3">
+            <p class="text-[11px] text-slate-500">Cashback Used</p>
+            <p id="cb-total-allocated" class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums mt-0.5">₹0.00</p>
+          </div>
+        </div>
+
+        <div id="cards-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+        <div class="border-t border-slate-100 pt-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">Where Cashback Went</span>
+            <button id="btn-log-cb-use" type="button" class="text-xs font-semibold text-brand-600 hover:underline">+ Log Usage</button>
+          </div>
+          <div id="cb-usage-list" class="divide-y divide-slate-100"></div>
+        </div>
       </div>
 
-      <!-- Cashback Usage Log -->
+      <!-- Google Sheets Sync & PIN Security -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 sheet-shadow space-y-4">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-base font-bold text-slate-900">Where Did the Cashback Go?</h3>
-            <p class="text-xs text-slate-500">Track actual statement credits, car fund transfers, or savings</p>
+            <h3 class="text-base font-bold text-slate-900">Google Sheets Sync &amp; PIN</h3>
+            <p class="text-xs text-slate-500">Auto-syncs between your phone and your wife's phone</p>
           </div>
-          <button id="btn-log-cb-use" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white px-3 py-2 rounded-xl transition">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Log Cashback Use
+          <button id="btn-lock-app" type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl transition">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i> Lock App
           </button>
         </div>
-        <div id="cb-usage-list" class="divide-y divide-slate-100"></div>
-      </div>
-    </section>
 
-    <!-- TAB 5: FREE GOOGLE SHEETS SYNC & HOSTING -->
-    <section id="tab-setup" class="hidden space-y-5">
-      <div class="bg-brand-50 border border-brand-200 rounded-2xl p-5 space-y-2">
-        <div class="flex items-center gap-2 text-brand-900 font-bold text-base">
-          <i data-lucide="sparkles" class="w-5 h-5 text-brand-600"></i>
-          100% Free Forever (₹0 Hosting + ₹0 Database)
-        </div>
-        <p class="text-xs sm:text-sm text-brand-900/80 leading-relaxed">
-          Right now this app saves locally in your browser so you can test every feature immediately. To sync live between your phone and your wife's phone for ₹0, connect it to a free <strong>Google Sheet</strong> using the Apps Script below and host this single HTML file free on <strong>GitHub Pages</strong> or <strong>Netlify Drop</strong>.
-        </p>
-      </div>
-
-      <!-- Sync Connection Form -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 sheet-shadow space-y-4">
-        <h3 class="text-base font-bold text-slate-900">1. Connect Your Google Sheet</h3>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="sm:col-span-2">
-            <label for="sync-url" class="block text-xs font-semibold text-slate-700 mb-1">Apps Script Web App URL</label>
-            <input id="sync-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <label for="sync-url" class="block text-xs font-semibold text-slate-700 mb-1">Apps Script URL</label>
+            <input id="sync-url" type="url" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl">
           </div>
           <div>
-            <label for="sync-pin" class="block text-xs font-semibold text-slate-700 mb-1">Shared Secret PIN</label>
-            <input id="sync-pin" type="password" placeholder="e.g. 4829" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <label for="sync-pin" class="block text-xs font-semibold text-slate-700 mb-1">4-Digit PIN</label>
+            <input id="sync-pin" type="password" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl">
           </div>
         </div>
+
         <label class="flex items-center gap-2 text-xs text-slate-700 font-medium cursor-pointer">
           <input id="sync-auto" type="checkbox" class="w-4 h-4 accent-brand-600 rounded" checked>
-          Auto-sync automatically (pulls on open &amp; pushes after every change)
+          Auto-sync automatically (pulls on open &amp; pushes after changes)
         </label>
+
         <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-save-sync" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Save Settings</button>
-          <button id="btn-push-sync" type="button" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">Push Data to Sheet</button>
-          <button id="btn-pull-sync" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">Pull Data from Sheet</button>
+          <button id="btn-save-sync" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Save Settings</button>
+          <button id="btn-push-sync" type="button" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">Push to Sheet</button>
+          <button id="btn-pull-sync" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">Pull from Sheet</button>
         </div>
         <p id="sync-status-msg" class="text-xs text-slate-500"></p>
       </div>
 
-      <!-- Apps Script Code -->
+      <!-- Data Tools -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 sheet-shadow space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-base font-bold text-slate-900">2. Copy Free Google Apps Script Backend</h3>
-            <p class="text-xs text-slate-500">In a new Google Sheet: Extensions → Apps Script → paste this code → Deploy as Web App (Access: Anyone).</p>
-          </div>
-          <button id="btn-copy-gas" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">
-            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Script
+        <h3 class="text-sm font-bold text-slate-900">Data &amp; Backup</h3>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
           </button>
-        </div>
-        <pre id="gas-code-block" class="bg-slate-900 text-emerald-300 text-[11px] leading-relaxed p-4 rounded-xl overflow-x-auto max-h-64 font-mono"></pre>
-      </div>
-
-      <!-- Data Export / Import -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 sheet-shadow space-y-3">
-        <h3 class="text-base font-bold text-slate-900">3. Backup, CSV Export &amp; Reset</h3>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i> Download CSV (Transactions)
+          <button id="btn-export-json" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+            <i data-lucide="file-json" class="w-3.5 h-3.5"></i> Export JSON
           </button>
-          <button id="btn-export-json" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
-            <i data-lucide="file-json" class="w-3.5 h-3.5"></i> Export JSON Backup
-          </button>
-          <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition cursor-pointer">
+          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition cursor-pointer">
             <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import JSON
             <input id="input-import-json" type="file" accept=".json" class="hidden">
           </label>
-          <button id="btn-reset-demo" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">
-            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Sample Data
+          <button id="btn-clear-all-data" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear Sample Data (Start Blank)
           </button>
         </div>
       </div>
@@ -392,124 +459,44 @@
 
   </main>
 
-  <!-- Mobile Floating Add Button -->
-  <button id="btn-fab-add" type="button" class="md:hidden fixed bottom-20 right-4 z-30 w-14 h-14 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white shadow-lg flex items-center justify-center transition active:scale-95" aria-label="Add Expense">
-    <i data-lucide="plus" class="w-6 h-6"></i>
-  </button>
-
-  <!-- Mobile Bottom Navigation -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 grid grid-cols-5 gap-1" id="mobile-nav">
-    <button data-tab="overview" type="button" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-semibold transition">
-      <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i> Overview
+  <!-- MOBILE 4-TAB BOTTOM BAR -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 grid grid-cols-4 gap-1">
+    <button data-tab="add" type="button" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold transition">
+      <i data-lucide="plus-circle" class="w-5 h-5 mb-0.5"></i> Add
     </button>
-    <button data-tab="transactions" type="button" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-semibold transition">
-      <i data-lucide="receipt" class="w-5 h-5 mb-0.5"></i> Ledger
+    <button data-tab="budget" type="button" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold transition">
+      <i data-lucide="pie-chart" class="w-5 h-5 mb-0.5"></i> Budget
     </button>
-    <button data-tab="settle" type="button" class="mob-nav-btn relative flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-semibold transition">
+    <button data-tab="settle" type="button" class="mob-nav-btn relative flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold transition">
       <i data-lucide="arrow-left-right" class="w-5 h-5 mb-0.5"></i> Settle
-      <span id="mobile-settle-badge" class="hidden absolute top-0.5 right-2.5 text-[9px] px-1 rounded-full bg-amber-500 text-white font-bold">0</span>
+      <span id="mobile-settle-badge" class="hidden absolute top-0.5 right-4 text-[9px] px-1 rounded-full bg-amber-500 text-white font-bold">0</span>
     </button>
-    <button data-tab="cashback" type="button" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-semibold transition">
-      <i data-lucide="credit-card" class="w-5 h-5 mb-0.5"></i> Cards
-    </button>
-    <button data-tab="setup" type="button" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-semibold transition">
-      <i data-lucide="sheet" class="w-5 h-5 mb-0.5"></i> Sync
+    <button data-tab="more" type="button" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold transition">
+      <i data-lucide="sliders" class="w-5 h-5 mb-0.5"></i> More
     </button>
   </nav>
 
-  <!-- MODAL: ADD / EDIT TRANSACTION -->
-  <div id="modal-tx" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto animate-slide-up">
-      <div class="flex items-center justify-between mb-4">
-        <h3 id="modal-tx-title" class="text-lg font-bold text-slate-900">Add Expense</h3>
-        <button id="btn-close-tx-modal" type="button" class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-      <form id="form-tx" class="space-y-3.5">
-        <input type="hidden" id="tx-id">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="tx-amount" class="block text-xs font-semibold text-slate-700 mb-1">Amount (₹)</label>
-            <input id="tx-amount" type="number" step="0.01" min="0.01" required placeholder="142.50" class="w-full px-3 py-2.5 text-base font-bold tabular-nums bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
-          </div>
-          <div>
-            <label for="tx-date" class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
-            <input id="tx-date" type="date" required class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
-          </div>
-        </div>
-
-        <div>
-          <label for="tx-bucket" class="block text-xs font-semibold text-slate-700 mb-1">Budget Bucket</label>
-          <select id="tx-bucket" required class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
-        </div>
-
-        <div>
-          <label for="tx-tag" class="block text-xs font-semibold text-slate-700 mb-1">Tag / Item Category</label>
-          <input id="tx-tag" type="text" required placeholder="e.g. Zepto, Vegetables, Petrol, Milk" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
-          <div id="quick-tags" class="flex flex-wrap gap-1.5 mt-2"></div>
-        </div>
-
-        <div>
-          <label for="tx-payer" class="block text-xs font-semibold text-slate-700 mb-1">Paid By</label>
-          <select id="tx-payer" required class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
-        </div>
-
-        <div id="tx-reimburse-box" class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between gap-3">
-          <div>
-            <p class="text-xs font-bold text-amber-900">Wife needs to reimburse me?</p>
-            <p class="text-[11px] text-amber-800/80">Adds this spend to the 7–10 day Settle Up queue</p>
-          </div>
-          <input id="tx-needs-reimburse" type="checkbox" class="w-5 h-5 accent-amber-600 rounded">
-        </div>
-
-        <div id="tx-cashback-row" class="hidden grid grid-cols-2 gap-3 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-          <div>
-            <label for="tx-cb-amount" class="block text-xs font-semibold text-emerald-900 mb-1">Expected Cashback (₹)</label>
-            <input id="tx-cb-amount" type="number" step="0.01" min="0" value="0" class="w-full px-2.5 py-1.5 text-sm font-bold tabular-nums bg-white border border-emerald-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
-          </div>
-          <div class="flex flex-col justify-center">
-            <span class="text-[11px] font-semibold text-emerald-800" id="tx-cb-rate-hint">Auto-calculated</span>
-            <span class="text-[11px] text-emerald-700">Editable if excluded</span>
-          </div>
-        </div>
-
-        <div>
-          <label for="tx-note" class="block text-xs font-semibold text-slate-700 mb-1">Note (Optional)</label>
-          <input id="tx-note" type="text" placeholder="e.g. Monthly rice bag + oil" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
-        </div>
-
-        <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition">
-          Save Transaction
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL: EDIT SALARY -->
+  <!-- MODAL: EDIT MONTHLY SALARY -->
   <div id="modal-salary" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl p-5 animate-slide-up space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">Edit Monthly Salary</h3>
+        <h3 class="text-base font-bold text-slate-900">Edit Salary for <span id="salary-modal-month"></span></h3>
         <button id="btn-close-salary-modal" type="button" class="p-1.5 rounded-xl bg-slate-100 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <form id="form-salary" class="space-y-3">
-        <div>
-          <label for="input-salary" class="block text-xs font-semibold text-slate-700 mb-1">Total Income for <span id="salary-modal-month"></span> (₹)</label>
-          <input id="input-salary" type="number" step="0.01" min="0" required class="w-full px-3 py-2.5 text-lg font-bold tabular-nums bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
-        </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm">Update Salary</button>
+        <input id="input-salary" type="number" step="0.01" min="0" required class="w-full px-3 py-2.5 text-lg font-bold tabular-nums bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm">Save Salary</button>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: MANAGE BUCKETS -->
+  <!-- MODAL: SPLIT THIS MONTH'S BUCKETS -->
   <div id="modal-buckets" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[90vh] overflow-y-auto animate-slide-up space-y-4">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold text-slate-900">Split Monthly Buckets</h3>
-          <p class="text-xs text-slate-500">Top-down allocation from your salary</p>
+          <h3 class="text-base font-bold text-slate-900">Split for <span id="buckets-modal-month">Dec 2026</span></h3>
+          <p class="text-xs text-slate-500">Only edits this month — past months stay untouched</p>
         </div>
         <button id="btn-close-buckets-modal" type="button" class="p-1.5 rounded-xl bg-slate-100 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
@@ -517,20 +504,20 @@
       <div id="bucket-editor-list" class="space-y-2.5"></div>
 
       <form id="form-new-bucket" class="border-t border-slate-100 pt-4 space-y-3">
-        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Add New Bucket</p>
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Add Bucket to This Month</p>
         <div class="grid grid-cols-2 gap-2.5">
-          <input id="new-bucket-name" type="text" required placeholder="Bucket name (e.g. Dining)" class="px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
-          <input id="new-bucket-limit" type="number" step="0.01" min="0" required placeholder="Monthly ₹" class="px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
+          <input id="new-bucket-name" type="text" required placeholder="Name (e.g. Dining)" class="px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
+          <input id="new-bucket-limit" type="number" step="0.01" min="0" required placeholder="Budget ₹" class="px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <select id="new-bucket-owner" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl">
-            <option value="wife">Managed by Wife (triggers settlement on CC)</option>
-            <option value="husband">Managed by Husband</option>
+            <option value="wife">Wife's Pool (CC triggers Settle Up)</option>
+            <option value="husband">Personal (Husband)</option>
             <option value="shared">Shared / Fixed</option>
           </select>
           <label class="flex items-center gap-2 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl cursor-pointer">
             <input id="new-bucket-rollover" type="checkbox" class="accent-brand-600">
-            Rollover unspent balance
+            Rollover balance
           </label>
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Add Bucket</button>
@@ -546,14 +533,8 @@
         <button id="btn-close-card-modal" type="button" class="p-1.5 rounded-xl bg-slate-100 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <form id="form-card" class="space-y-3">
-        <div>
-          <label for="card-name" class="block text-xs font-semibold text-slate-700 mb-1">Card Name</label>
-          <input id="card-name" type="text" required placeholder="e.g. Amazon Pay ICICI" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
-        </div>
-        <div>
-          <label for="card-rate" class="block text-xs font-semibold text-slate-700 mb-1">Default Cashback (%)</label>
-          <input id="card-rate" type="number" step="0.1" min="0" max="50" required placeholder="5" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
-        </div>
+        <input id="card-name" type="text" required placeholder="Card Name (e.g. Amazon Pay ICICI)" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
+        <input id="card-rate" type="number" step="0.1" min="0" max="50" required placeholder="Default Cashback % (e.g. 5)" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
         <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm">Save Card</button>
       </form>
     </div>
@@ -567,160 +548,157 @@
         <button id="btn-close-cb-modal" type="button" class="p-1.5 rounded-xl bg-slate-100 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <form id="form-cb-use" class="space-y-3">
-        <div>
-          <label for="cb-use-amount" class="block text-xs font-semibold text-slate-700 mb-1">Amount (₹)</label>
-          <input id="cb-use-amount" type="number" step="0.01" min="0.01" required placeholder="250.00" class="w-full px-3 py-2 text-sm font-bold bg-slate-50 border border-slate-200 rounded-xl">
-        </div>
-        <div>
-          <label for="cb-use-dest" class="block text-xs font-semibold text-slate-700 mb-1">Used For / Destination</label>
-          <input id="cb-use-dest" type="text" required placeholder="e.g. Adjusted in HDFC Bill / Car Fund" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
-        </div>
+        <input id="cb-use-amount" type="number" step="0.01" min="0.01" required placeholder="Amount ₹ (e.g. 250.00)" class="w-full px-3 py-2 text-sm font-bold bg-slate-50 border border-slate-200 rounded-xl">
+        <input id="cb-use-dest" type="text" required placeholder="Used for (e.g. Car Fund / Bill Credit)" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
         <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm">Save Entry</button>
       </form>
     </div>
   </div>
 
-  <!-- TOAST NOTIFICATION -->
-  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg"></div>
+  <!-- MODAL: CONFIRM CLEAR DATA -->
+  <div id="modal-clear-confirm" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 animate-slide-up space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Start Blank?</h3>
+      <p class="text-xs text-slate-600">This removes all sample transactions and settlements so you can start with ₹0.00. Your current month's buckets and credit cards will be kept.</p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btn-cancel-clear" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">Cancel</button>
+        <button id="btn-confirm-clear" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white">Clear Transactions</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg"></div>
 
   <script>
     (function () {
-      const STORAGE_KEY = 'rupeesplit_v1_state';
-      const SYNC_KEY = 'rupeesplit_v1_sync';
+      const STORAGE_KEY = 'rupeesplit_v2_state';
+      const SYNC_KEY = 'rupeesplit_v2_sync';
       const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwm9dxYdRjp0nsGFKQ49dQ7QvhgmyPKtsMzDjXuNU0Ilekol4MY40CKUCnAj7s2fvkL/exec';
 
-      const QUICK_TAGS = ['Zepto', 'Blinkit', 'Vegetables', 'Milk & Dairy', 'BigBasket', 'Petrol', 'Car Wash', 'Electricity', 'Dining', 'Snacks'];
-
-      const GAS_SCRIPT = `// Paste into Google Sheets -> Extensions -> Apps Script -> Deploy as Web App (Anyone)
-const SECRET_PIN = "1234"; // Change this to your shared 4-digit PIN
-
-function doGet(e) {
-  if (!e || !e.parameter || e.parameter.pin !== SECRET_PIN) {
-    return jsonOut({ ok: false, error: "Invalid PIN" });
-  }
-  const sheet = getOrCreateSheet("AppState");
-  const raw = sheet.getRange("A1").getValue();
-  return jsonOut({ ok: true, state: raw ? JSON.parse(raw) : null });
-}
-
-function doPost(e) {
-  try {
-    const body = JSON.parse(e.postData.contents);
-    if (body.pin !== SECRET_PIN) return jsonOut({ ok: false, error: "Invalid PIN" });
-    const state = body.state;
-    const stateSheet = getOrCreateSheet("AppState");
-    stateSheet.getRange("A1").setValue(JSON.stringify(state));
-    writeReadableLedger(state);
-    return jsonOut({ ok: true, savedAt: new Date().toISOString() });
-  } catch (err) {
-    return jsonOut({ ok: false, error: String(err) });
-  }
-}
-
-function writeReadableLedger(state) {
-  const txSheet = getOrCreateSheet("Transactions");
-  txSheet.clear();
-  txSheet.appendRow(["Date", "Month", "Bucket", "Tag", "Amount (INR)", "Paid By", "Needs Reimburse", "Settled", "Cashback (INR)", "Note"]);
-  const bucketMap = {};
-  (state.buckets || []).forEach(b => bucketMap[b.id] = b.name);
-  (state.transactions || []).forEach(t => {
-    txSheet.appendRow([t.date, t.month, bucketMap[t.bucketId] || t.bucketId, t.tag, t.amountPaise / 100, t.payerLabel, t.needsReimburse ? "Yes" : "No", t.settled ? "Yes" : "No", (t.cashbackPaise || 0) / 100, t.note || ""]);
-  });
-}
-
-function getOrCreateSheet(name) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  return ss.getSheetByName(name) || ss.insertSheet(name);
-}
-
-function jsonOut(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}`;
+      function defaultBucketsTemplate() {
+        return [
+          { id: 'b_groceries', name: 'Groceries', limitPaise: 1500000, owner: 'wife', rollover: false, color: '#0f9d76' },
+          { id: 'b_car', name: 'Car Fund', limitPaise: 1000000, owner: 'shared', rollover: true, color: '#2563eb' },
+          { id: 'b_bills', name: 'Fixed Bills', limitPaise: 3500000, owner: 'shared', rollover: false, color: '#6366f1' },
+          { id: 'b_personal', name: 'Personal (Me)', limitPaise: 400000, owner: 'husband', rollover: false, color: '#ea580c' },
+          { id: 'b_savings', name: 'Savings', limitPaise: 3600000, owner: 'shared', rollover: true, color: '#0891b2' }
+        ];
+      }
 
       function createSampleState() {
         return {
-          salaries: { '2026-12': 10000000 }, // ₹1,00,000.00 in paise
-          buckets: [
-            { id: 'b_groceries', name: 'Groceries & Household', limitPaise: 1500000, owner: 'wife', rollover: false, color: '#0f9d76' },
-            { id: 'b_car', name: 'Car Fund (Fuel & Care)', limitPaise: 1000000, owner: 'shared', rollover: true, color: '#2563eb' },
-            { id: 'b_bills', name: 'Fixed Bills & Utilities', limitPaise: 3500000, owner: 'shared', rollover: false, color: '#6366f1' },
-            { id: 'b_personal', name: 'Personal Allowance (Me)', limitPaise: 400000, owner: 'husband', rollover: false, color: '#ea580c' },
-            { id: 'b_savings', name: 'Savings & Investments', limitPaise: 3600000, owner: 'shared', rollover: true, color: '#0891b2' }
-          ],
+          version: 2,
+          monthlyPlans: {
+            '2026-12': {
+              salaryPaise: 10000000,
+              buckets: defaultBucketsTemplate()
+            }
+          },
           cards: [
             { id: 'cc_sbi', name: 'SBI Cashback', rate: 5 },
             { id: 'cc_hdfc', name: 'HDFC Millennia', rate: 5 },
             { id: 'cc_axis', name: 'Axis Ace', rate: 2 }
           ],
-          transactions: [
-            { id: 't1', month: '2026-12', date: '2026-12-18', bucketId: 'b_groceries', tag: 'Zepto', amountPaise: 142550, payerType: 'husband_cc', cardId: 'cc_sbi', payerLabel: 'SBI Cashback (CC)', needsReimburse: true, settled: false, cashbackPaise: 7128, note: 'Rice, dal & cooking oil' },
-            { id: 't2', month: '2026-12', date: '2026-12-16', bucketId: 'b_groceries', tag: 'BigBasket', amountPaise: 89000, payerType: 'husband_cc', cardId: 'cc_hdfc', payerLabel: 'HDFC Millennia (CC)', needsReimburse: true, settled: false, cashbackPaise: 4450, note: 'Fruits & weekly veggies' },
-            { id: 't3', month: '2026-12', date: '2026-12-15', bucketId: 'b_groceries', tag: 'Vegetables', amountPaise: 32550, payerType: 'wife', cardId: null, payerLabel: "Wife's Pool (UPI/Cash)", needsReimburse: false, settled: false, cashbackPaise: 0, note: 'Local market greens' },
-            { id: 't4', month: '2026-12', date: '2026-12-14', bucketId: 'b_car', tag: 'Petrol', amountPaise: 250000, payerType: 'husband_cc', cardId: 'cc_axis', payerLabel: 'Axis Ace (CC)', needsReimburse: false, settled: false, cashbackPaise: 5000, note: 'Full tank' },
-            { id: 't5', month: '2026-12', date: '2026-12-10', bucketId: 'b_groceries', tag: 'Blinkit', amountPaise: 53000, payerType: 'husband_cc', cardId: 'cc_sbi', payerLabel: 'SBI Cashback (CC)', needsReimburse: true, settled: true, cashbackPaise: 2650, note: 'Milk, curd & snacks' },
-            { id: 't6', month: '2026-12', date: '2026-12-08', bucketId: 'b_personal', tag: 'Snacks', amountPaise: 45050, payerType: 'husband_bank', cardId: null, payerLabel: 'Husband Bank / UPI', needsReimburse: false, settled: false, cashbackPaise: 0, note: 'Coffee & lunch with team' },
-            { id: 't7', month: '2026-12', date: '2026-12-05', bucketId: 'b_bills', tag: 'Electricity', amountPaise: 245000, payerType: 'husband_cc', cardId: 'cc_axis', payerLabel: 'Axis Ace (CC)', needsReimburse: false, settled: false, cashbackPaise: 4900, note: 'TNEB bi-monthly bill' }
-          ],
-          settlements: [
-            { id: 's1', date: '2026-12-11', amountPaise: 53000, count: 1, note: 'UPI transfer for Dec 1–10 online orders' }
-          ],
-          cashbackUsage: [
-            { id: 'cb1', month: '2026-12', date: '2026-12-12', amountPaise: 15000, destination: 'Moved to Car Fund buffer' }
-          ]
+          transactions: [],
+          settlements: [],
+          cashbackUsage: []
         };
       }
 
-      let state = loadState();
-      let syncConfig = loadSyncConfig();
-      let currentMonth = '2026-12';
-      let activeTab = 'overview';
-      let drilldownBucketId = null;
-      let selectedPendingIds = new Set();
+      // Backward-compatible migration if user pulls v1 state from their existing Sheet
+      function migrateState(raw) {
+        if (!raw) return createSampleState();
+        if (raw.monthlyPlans) return raw;
+        const monthlyPlans = {};
+        const salKeys = Object.keys(raw.salaries || { '2026-12': 10000000 });
+        const txMonths = (raw.transactions || []).map(t => t.month);
+        const allMonths = Array.from(new Set([...salKeys, ...txMonths, '2026-12']));
+        allMonths.forEach(ym => {
+          monthlyPlans[ym] = {
+            salaryPaise: (raw.salaries && raw.salaries[ym] !== undefined) ? raw.salaries[ym] : 10000000,
+            buckets: JSON.parse(JSON.stringify(raw.buckets || defaultBucketsTemplate()))
+          };
+        });
+        return {
+          version: 2,
+          monthlyPlans,
+          cards: raw.cards || createSampleState().cards,
+          transactions: raw.transactions || [],
+          settlements: raw.settlements || [],
+          cashbackUsage: raw.cashbackUsage || []
+        };
+      }
 
       function loadState() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) return JSON.parse(raw);
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('rupeesplit_v1_state');
+          if (raw) return migrateState(JSON.parse(raw));
         } catch (e) {}
         return createSampleState();
       }
 
-      let autoPushTimer = null;
-
-      function saveState(skipAutoPush) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {}
-        if (!skipAutoPush && syncConfig.autoSync && syncConfig.url && syncConfig.pin) {
-          clearTimeout(autoPushTimer);
-          autoPushTimer = setTimeout(() => { pushToSheets(true); }, 600);
-        }
-      }
-
       function loadSyncConfig() {
         try {
-          const raw = localStorage.getItem(SYNC_KEY);
+          const raw = localStorage.getItem(SYNC_KEY) || localStorage.getItem('rupeesplit_v1_sync');
           if (raw) {
-            const parsed = JSON.parse(raw);
+            const p = JSON.parse(raw);
             return {
-              url: parsed.url || DEFAULT_SYNC_URL,
-              pin: parsed.pin || '',
-              autoSync: parsed.autoSync !== undefined ? parsed.autoSync : true
+              url: p.url || DEFAULT_SYNC_URL,
+              pin: p.pin || '',
+              pinExpiresAt: p.pinExpiresAt || null,
+              autoSync: p.autoSync !== undefined ? p.autoSync : true
             };
           }
         } catch (e) {}
-        return { url: DEFAULT_SYNC_URL, pin: '', autoSync: true };
+        return { url: DEFAULT_SYNC_URL, pin: '', pinExpiresAt: null, autoSync: true };
+      }
+
+      let state = loadState();
+      let syncConfig = loadSyncConfig();
+      let currentMonth = getTodayISO().slice(0, 7);
+      if (!state.monthlyPlans[currentMonth] && state.monthlyPlans['2026-12']) {
+        currentMonth = '2026-12';
+      }
+      let activeTab = 'budget';
+      let drilldownBucketId = null;
+      let selectedPendingIds = new Set();
+      let quickBucketId = null;
+      let quickPayMode = 'husband_cc';
+      let quickCardId = null;
+      let autoPushTimer = null;
+
+      function getTodayISO() {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function isPinValid() {
+        if (!syncConfig.pin) return false;
+        if (syncConfig.pinExpiresAt && Date.now() > syncConfig.pinExpiresAt) {
+          syncConfig.pin = '';
+          syncConfig.pinExpiresAt = null;
+          saveSyncConfig();
+          return false;
+        }
+        return true;
+      }
+
+      function saveState(skipAutoPush) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        if (!skipAutoPush && syncConfig.autoSync && syncConfig.url && isPinValid()) {
+          clearTimeout(autoPushTimer);
+          autoPushTimer = setTimeout(() => { pushToSheets(true); }, 500);
+        }
       }
 
       function saveSyncConfig() {
-        try {
-          localStorage.setItem(SYNC_KEY, JSON.stringify(syncConfig));
-        } catch (e) {}
+        try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncConfig)); } catch (e) {}
       }
 
       function toPaise(val) {
-        const num = parseFloat(val);
-        return isNaN(num) ? 0 : Math.round(num * 100);
+        const n = parseFloat(val);
+        return isNaN(n) ? 0 : Math.round(n * 100);
       }
 
       function fmtINR(paise) {
@@ -741,10 +719,20 @@ function jsonOut(obj) {
         return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
       }
 
-      function getSalaryPaise(ym) {
-        if (state.salaries[ym] !== undefined) return state.salaries[ym];
-        const keys = Object.keys(state.salaries).sort();
-        return keys.length ? state.salaries[keys[keys.length - 1]] : 10000000;
+      function getPlan(ym) {
+        return state.monthlyPlans[ym] || null;
+      }
+
+      function getFallbackBuckets(ym) {
+        const plan = getPlan(ym);
+        if (plan && plan.buckets.length) return plan.buckets;
+        const keys = Object.keys(state.monthlyPlans).sort().reverse();
+        for (const k of keys) {
+          if (state.monthlyPlans[k] && state.monthlyPlans[k].buckets.length) {
+            return state.monthlyPlans[k].buckets;
+          }
+        }
+        return defaultBucketsTemplate();
       }
 
       function getMonthTransactions(ym) {
@@ -753,23 +741,29 @@ function jsonOut(obj) {
 
       function getRolloverBonusPaise(bucket, ym) {
         if (!bucket.rollover) return 0;
-        const priorMonths = new Set(state.transactions.filter(t => t.month < ym).map(t => t.month));
         let bonus = 0;
-        priorMonths.forEach(pm => {
+        Object.keys(state.monthlyPlans).filter(pm => pm < ym).forEach(pm => {
+          const p = state.monthlyPlans[pm];
+          const match = p.buckets.find(b => b.id === bucket.id || b.name.toLowerCase() === bucket.name.toLowerCase());
+          if (!match) return;
           const spent = state.transactions
-            .filter(t => t.month === pm && t.bucketId === bucket.id)
-            .reduce((sum, t) => sum + t.amountPaise, 0);
-          bonus += (bucket.limitPaise - spent);
+            .filter(t => t.month === pm && t.bucketId === match.id)
+            .reduce((s, t) => s + t.amountPaise, 0);
+          bonus += (match.limitPaise - spent);
         });
         return Math.max(0, bonus);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       }
 
       function showToast(msg) {
         const el = document.getElementById('toast');
         el.textContent = msg;
         el.classList.remove('hidden');
-        clearTimeout(showToast._timer);
-        showToast._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
       }
 
       function copyText(text, successMsg) {
@@ -787,23 +781,26 @@ function jsonOut(obj) {
         ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
-        try {
-          document.execCommand('copy');
-          showToast(successMsg);
-        } catch (e) {
-          showToast('Could not copy automatically.');
-        }
+        try { document.execCommand('copy'); showToast(successMsg); } catch (e) {}
         document.body.removeChild(ta);
       }
 
-      function escapeHtml(str) {
-        return String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      // Routing (#add, #budget, #settle, #more)
+      function getTabFromHash() {
+        const h = (window.location.hash || '').replace('#', '').split('?')[0].toLowerCase();
+        if (['add', 'budget', 'settle', 'more'].includes(h)) return h;
+        return 'budget';
       }
 
-      // Navigation
-      function setTab(tab) {
+      function setTab(tab, updateHash) {
         activeTab = tab;
-        ['overview', 'transactions', 'settle', 'cashback', 'setup'].forEach(t => {
+        if (updateHash !== false) {
+          const target = '#' + tab;
+          if (window.location.hash !== target) {
+            try { history.replaceState(null, '', target); } catch (e) { window.location.hash = target; }
+          }
+        }
+        ['add', 'budget', 'settle', 'more'].forEach(t => {
           document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
         });
         document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -819,215 +816,253 @@ function jsonOut(obj) {
           btn.classList.toggle('bg-brand-50', active);
           btn.classList.toggle('text-slate-500', !active);
         });
+        document.getElementById('header-month-wrap').classList.toggle('hidden', tab === 'add' || tab === 'settle');
         renderAll();
       }
 
       // Master Render
       function renderAll() {
         document.getElementById('current-month-label').textContent = formatMonthLabel(currentMonth);
-        renderSyncBanner();
-        renderOverview();
-        renderTransactionsTab();
+        updateHeaderSyncPill();
+        updatePendingBadges();
+        renderAddTab();
+        renderBudgetTab();
         renderSettleTab();
-        renderCashbackTab();
-        renderSetupTab();
+        renderMoreTab();
         if (window.lucide) lucide.createIcons();
       }
 
-      let lastSyncNote = '';
-
-      function renderSyncBanner() {
-        const banner = document.getElementById('sync-banner');
-        const txt = document.getElementById('sync-banner-text');
-        const btn = document.getElementById('btn-quick-sync');
-        if (syncConfig.url) {
-          banner.classList.remove('hidden');
-          if (!syncConfig.pin) {
-            txt.textContent = 'Google Sheet pre-linked! Enter your 4-digit PIN in Free Sheets Sync to activate live sync.';
-            btn.textContent = 'Enter PIN';
-          } else {
-            txt.textContent = lastSyncNote || (syncConfig.autoSync ? 'Google Sheets Auto-Sync active.' : 'Google Sheets sync ready.');
-            btn.textContent = 'Sync Now';
-          }
-        } else {
-          banner.classList.add('hidden');
-        }
+      let syncPillStatus = '';
+      function updateHeaderSyncPill() {
+        const el = document.getElementById('header-sync-pill');
+        if (syncPillStatus) el.textContent = syncPillStatus;
+        else if (isPinValid()) el.textContent = syncConfig.autoSync ? 'Sheets Auto-Sync ON' : 'Sheets Ready';
+        else el.textContent = 'Local Preview (PIN Locked)';
       }
 
-      function renderOverview() {
-        const salary = getSalaryPaise(currentMonth);
+      function updatePendingBadges() {
+        const count = state.transactions.filter(t => t.needsReimburse && !t.settled).length;
+        ['desktop-settle-badge', 'mobile-settle-badge'].forEach(id => {
+          const el = document.getElementById(id);
+          el.textContent = count;
+          el.classList.toggle('hidden', count === 0);
+        });
+      }
+
+      // ==================== RENDER: QUICK ADD TAB (#add) ====================
+      function renderAddTab() {
+        const dateInput = document.getElementById('quick-date');
+        if (!dateInput.value) dateInput.value = getTodayISO();
+        const txMonth = dateInput.value.slice(0, 7);
+        const plan = getPlan(txMonth);
+        const buckets = getFallbackBuckets(txMonth);
+
+        document.getElementById('btn-add-page-setup-month').classList.toggle('hidden', !!plan);
+
+        if (!quickBucketId || !buckets.some(b => b.id === quickBucketId)) {
+          quickBucketId = buckets[0] ? buckets[0].id : null;
+        }
+        if (!quickCardId && state.cards.length) {
+          quickCardId = state.cards[0].id;
+        }
+
+        // Render Bucket Pills
+        const bWrap = document.getElementById('quick-bucket-pills');
+        bWrap.innerHTML = buckets.map(b => {
+          const active = b.id === quickBucketId;
+          return `<button type="button" data-qbucket="${b.id}" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${active ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">${escapeHtml(b.name)}</button>`;
+        }).join('');
+        bWrap.querySelectorAll('[data-qbucket]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            quickBucketId = btn.dataset.qbucket;
+            renderAddTab();
+          });
+        });
+
+        // Pay Mode Buttons
+        document.querySelectorAll('.paymode-btn').forEach(btn => {
+          const active = btn.dataset.paymode === quickPayMode;
+          btn.className = 'paymode-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition text-center ' +
+            (active ? 'bg-brand-600 text-white border-brand-600 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100');
+        });
+
+        // Card Pills
+        const cardWrap = document.getElementById('quick-card-wrap');
+        if (quickPayMode === 'husband_cc') {
+          cardWrap.classList.remove('hidden');
+          const cWrap = document.getElementById('quick-card-pills');
+          cWrap.innerHTML = state.cards.map(c => {
+            const active = c.id === quickCardId;
+            return `<button type="button" data-qcard="${c.id}" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border transition ${active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'}">${escapeHtml(c.name)} (${c.rate}%)</button>`;
+          }).join('');
+          cWrap.querySelectorAll('[data-qcard]').forEach(btn => {
+            btn.addEventListener('click', () => { quickCardId = btn.dataset.qcard; renderAddTab(); });
+          });
+
+          const selBucket = buckets.find(b => b.id === quickBucketId);
+          const selCard = state.cards.find(c => c.id === quickCardId);
+          const hint = document.getElementById('quick-auto-hint');
+          const parts = [];
+          if (selBucket && selBucket.owner === 'wife') parts.push('Auto-adds to Wife → Husband Settle Up');
+          if (selCard) parts.push(`Auto-tracks ${selCard.rate}% cashback`);
+          hint.textContent = parts.join(' · ');
+        } else {
+          cardWrap.classList.add('hidden');
+        }
+
+        // Latest 4 Entries
+        const recent = state.transactions.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
+        const recEl = document.getElementById('quick-recent-list');
+        recEl.innerHTML = recent.length
+          ? recent.map(t => {
+              const bName = findBucketName(t.month, t.bucketId);
+              return `
+                <div class="py-2.5 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(t.tag || bName)} <span class="font-normal text-slate-400">· ${escapeHtml(bName)}</span></p>
+                    <p class="text-[11px] text-slate-500 truncate">${t.date} · ${escapeHtml(t.payerLabel)}</p>
+                  </div>
+                  <span class="text-xs font-extrabold text-slate-900 tabular-nums shrink-0">${fmtINR(t.amountPaise)}</span>
+                </div>
+              `;
+            }).join('')
+          : '<p class="text-xs text-slate-400 py-3 text-center">No entries yet — add your first spend above!</p>';
+      }
+
+      function findBucketName(ym, bucketId) {
+        const p = getPlan(ym);
+        if (p) {
+          const found = p.buckets.find(b => b.id === bucketId);
+          if (found) return found.name;
+        }
+        for (const k of Object.keys(state.monthlyPlans)) {
+          const found = state.monthlyPlans[k].buckets.find(b => b.id === bucketId);
+          if (found) return found.name;
+        }
+        return 'General';
+      }
+
+      // ==================== RENDER: BUDGET & HISTORY TAB (#budget) ====================
+      function renderBudgetTab() {
+        const plan = getPlan(currentMonth);
         const monthTxs = getMonthTransactions(currentMonth);
-        const allocated = state.buckets.reduce((s, b) => s + b.limitPaise, 0);
-        const unallocated = salary - allocated;
         const totalSpent = monthTxs.reduce((s, t) => s + t.amountPaise, 0);
-        const remaining = salary - totalSpent;
 
-        document.getElementById('summary-salary').textContent = fmtINR(salary);
-        document.getElementById('summary-allocated').textContent = fmtINR(allocated);
-        const unallocEl = document.getElementById('summary-unallocated');
-        unallocEl.textContent = fmtINR(unallocated);
-        unallocEl.className = 'text-sm sm:text-base font-bold tabular-nums mt-0.5 ' + (unallocated < 0 ? 'text-rose-400' : 'text-emerald-400');
-        document.getElementById('summary-spent').textContent = fmtINR(totalSpent);
-        document.getElementById('summary-remaining').textContent = fmtINR(remaining);
+        document.getElementById('budget-month-heading').textContent = formatMonthLabel(currentMonth) + ' Salary Pool';
 
-        // Pending reimbursements (across all months)
+        if (!plan) {
+          document.getElementById('summary-salary').textContent = '₹0.00';
+          document.getElementById('summary-allocated').textContent = '₹0.00';
+          document.getElementById('summary-spent').textContent = fmtINR(totalSpent);
+          document.getElementById('summary-remaining').textContent = fmtINR(-totalSpent);
+          document.getElementById('empty-month-card').classList.remove('hidden');
+          document.getElementById('empty-month-title').textContent = `No budget split set for ${formatMonthLabel(currentMonth)} yet`;
+          document.getElementById('buckets-section').classList.add('hidden');
+        } else {
+          document.getElementById('empty-month-card').classList.add('hidden');
+          document.getElementById('buckets-section').classList.remove('hidden');
+
+          const allocated = plan.buckets.reduce((s, b) => s + b.limitPaise, 0);
+          document.getElementById('summary-salary').textContent = fmtINR(plan.salaryPaise);
+          document.getElementById('summary-allocated').textContent = fmtINR(allocated);
+          document.getElementById('summary-spent').textContent = fmtINR(totalSpent);
+          document.getElementById('summary-remaining').textContent = fmtINR(plan.salaryPaise - totalSpent);
+
+          // Buckets Grid
+          const grid = document.getElementById('buckets-grid');
+          grid.innerHTML = plan.buckets.map(b => {
+            const bTxs = monthTxs.filter(t => t.bucketId === b.id);
+            const spent = bTxs.reduce((s, t) => s + t.amountPaise, 0);
+            const rollover = getRolloverBonusPaise(b, currentMonth);
+            const eff = b.limitPaise + rollover;
+            const left = eff - spent;
+            const pct = eff > 0 ? Math.min(100, Math.round((spent / eff) * 100)) : 0;
+            const over = left < 0;
+            const ring = drilldownBucketId === b.id ? 'ring-2 ring-brand-500 border-brand-500' : 'border-slate-200 hover:border-slate-300';
+            const ownerLabel = b.owner === 'wife' ? 'Wife Pool' : (b.owner === 'husband' ? 'Personal' : 'Shared');
+
+            return `
+              <button type="button" data-bucket-id="${b.id}" class="bucket-card text-left bg-white rounded-2xl border ${ring} p-4 sheet-shadow transition space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${b.color || '#0f9d76'}"></span>
+                      <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(b.name)}</span>
+                    </div>
+                    <div class="flex items-center gap-1 mt-1">
+                      <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${ownerLabel}</span>
+                      ${b.rollover ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Rollover</span>' : ''}
+                    </div>
+                  </div>
+                  <span class="text-[11px] text-slate-400 font-semibold">${bTxs.length}</span>
+                </div>
+
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs tabular-nums">
+                    <span class="font-bold ${over ? 'text-rose-600' : 'text-slate-900'}">${fmtINR(spent)}</span>
+                    <span class="font-semibold ${over ? 'text-rose-600' : 'text-emerald-700'}">${over ? 'Over ' + fmtINR(Math.abs(left)) : fmtINR(left) + ' left'}</span>
+                  </div>
+                  <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full rounded-full" style="width:${pct}%; background:${over ? '#e11d48' : (b.color || '#0f9d76')}"></div>
+                  </div>
+                  <p class="text-[11px] text-slate-500 tabular-nums">Split: ${fmtINR(b.limitPaise)}${rollover > 0 ? ' (+' + fmtINR(rollover) + ')' : ''}</p>
+                </div>
+              </button>
+            `;
+          }).join('');
+
+          grid.querySelectorAll('.bucket-card').forEach(btn => {
+            btn.addEventListener('click', () => {
+              drilldownBucketId = (drilldownBucketId === btn.dataset.bucketId) ? null : btn.dataset.bucketId;
+              renderBudgetTab();
+            });
+          });
+        }
+
+        // Pending Settlement Strip
         const pending = state.transactions.filter(t => t.needsReimburse && !t.settled);
         const pendingTotal = pending.reduce((s, t) => s + t.amountPaise, 0);
         document.getElementById('overview-pending-amount').textContent = fmtINR(pendingTotal);
         document.getElementById('overview-pending-meta').textContent = pending.length
-          ? `${pending.length} credit card expense${pending.length > 1 ? 's' : ''} awaiting settlement from Wife's pool.`
-          : 'All settled up! No pending credit card reimbursements.';
+          ? `${pending.length} card spend${pending.length > 1 ? 's' : ''} awaiting reimbursement`
+          : 'All settled up!';
 
-        // Badges
-        ['desktop-settle-badge', 'mobile-settle-badge'].forEach(id => {
-          const el = document.getElementById(id);
-          el.textContent = pending.length;
-          el.classList.toggle('hidden', pending.length === 0);
-        });
-
-        // Buckets Grid
-        const grid = document.getElementById('buckets-grid');
-        grid.innerHTML = state.buckets.map(b => {
-          const bTxs = monthTxs.filter(t => t.bucketId === b.id);
-          const spent = bTxs.reduce((s, t) => s + t.amountPaise, 0);
-          const rollover = getRolloverBonusPaise(b, currentMonth);
-          const effectiveLimit = b.limitPaise + rollover;
-          const left = effectiveLimit - spent;
-          const pct = effectiveLimit > 0 ? Math.min(100, Math.round((spent / effectiveLimit) * 100)) : 0;
-          const over = left < 0;
-          const ownerTag = b.owner === 'wife' ? 'Wife Pool' : (b.owner === 'husband' ? 'Personal' : 'Shared');
-          const selectedRing = drilldownBucketId === b.id ? 'ring-2 ring-brand-500 border-brand-500' : 'border-slate-200 hover:border-slate-300';
-
+        // Past Months History List (show current + 5 prior months)
+        const histMonths = [];
+        for (let i = 0; i < 6; i++) histMonths.push(shiftMonth(currentMonth, -i));
+        const histEl = document.getElementById('past-months-list');
+        histEl.innerHTML = histMonths.map(ym => {
+          const p = getPlan(ym);
+          const sal = p ? p.salaryPaise : 0;
+          const sp = getMonthTransactions(ym).reduce((s, t) => s + t.amountPaise, 0);
+          const active = ym === currentMonth;
           return `
-            <button type="button" data-bucket-id="${b.id}" class="bucket-card text-left bg-white rounded-2xl border ${selectedRing} p-4 sheet-shadow transition flex flex-col justify-between gap-3">
-              <div class="flex items-start justify-between gap-2 w-full">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${b.color || '#0f9d76'}"></span>
-                    <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(b.name)}</span>
-                  </div>
-                  <div class="flex items-center gap-1.5 mt-1">
-                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${ownerTag}</span>
-                    ${b.rollover ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Rollover</span>' : ''}
-                  </div>
-                </div>
-                <span class="text-[11px] font-semibold text-slate-400 shrink-0">${bTxs.length} items</span>
+            <button type="button" data-jump-month="${ym}" class="text-left p-3 rounded-xl border transition ${active ? 'border-brand-500 bg-brand-50/60' : 'border-slate-200 hover:bg-slate-50'}">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-900">${formatMonthLabel(ym)}</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${p ? 'Planned' : 'Empty'}</span>
               </div>
-
-              <div class="w-full space-y-1.5">
-                <div class="flex items-baseline justify-between text-xs tabular-nums">
-                  <span class="font-bold ${over ? 'text-rose-600' : 'text-slate-900'}">${fmtINR(spent)} <span class="font-normal text-slate-400">spent</span></span>
-                  <span class="font-semibold ${over ? 'text-rose-600' : 'text-emerald-700'}">${over ? 'Over ' + fmtINR(Math.abs(left)) : fmtINR(left) + ' left'}</span>
-                </div>
-                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <div class="h-full rounded-full transition-all" style="width:${pct}%; background:${over ? '#e11d48' : (b.color || '#0f9d76')}"></div>
-                </div>
-                <div class="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
-                  <span>Budget: ${fmtINR(b.limitPaise)}${rollover > 0 ? ' (+' + fmtINR(rollover) + ')' : ''}</span>
-                  <span>${pct}%</span>
-                </div>
+              <div class="flex justify-between text-[11px] text-slate-600 tabular-nums mt-1.5">
+                <span>Pool: ${fmtINR(sal)}</span>
+                <span class="font-bold text-slate-900">Spent: ${fmtINR(sp)}</span>
               </div>
             </button>
           `;
         }).join('');
 
-        grid.querySelectorAll('.bucket-card').forEach(btn => {
+        histEl.querySelectorAll('[data-jump-month]').forEach(btn => {
           btn.addEventListener('click', () => {
-            drilldownBucketId = (drilldownBucketId === btn.dataset.bucketId) ? null : btn.dataset.bucketId;
-            renderOverview();
-          });
-        });
-
-        // Drilldown
-        const dd = document.getElementById('bucket-drilldown');
-        if (drilldownBucketId) {
-          const b = state.buckets.find(x => x.id === drilldownBucketId);
-          if (b) {
-            dd.classList.remove('hidden');
-            const bTxs = monthTxs.filter(t => t.bucketId === b.id);
-            const spent = bTxs.reduce((s, t) => s + t.amountPaise, 0);
-            document.getElementById('drilldown-badge').textContent = b.owner === 'wife' ? 'Managed by Wife' : (b.owner === 'husband' ? 'Personal Allowance' : 'Shared Bucket');
-            document.getElementById('drilldown-title').textContent = b.name;
-            document.getElementById('drilldown-stats').textContent = `Spent ${fmtINR(spent)} of ${fmtINR(b.limitPaise)} (${bTxs.length} entries)`;
-            const ddList = document.getElementById('drilldown-list');
-            ddList.innerHTML = bTxs.length
-              ? bTxs.map(renderTxRowHtml).join('')
-              : '<p class="text-xs text-slate-500 py-6 text-center">No entries in this bucket yet. Tap "Add Here" to log one.</p>';
-            attachTxRowActions(ddList);
-          } else {
-            dd.classList.add('hidden');
-          }
-        } else {
-          dd.classList.add('hidden');
-        }
-      }
-
-      function renderTxRowHtml(t) {
-        const b = state.buckets.find(x => x.id === t.bucketId);
-        const reimburseBadge = t.needsReimburse
-          ? (t.settled
-              ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Settled</span>'
-              : '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Owed to Me</span>')
-          : '';
-        const cbBadge = t.cashbackPaise > 0
-          ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">+${fmtINR(t.cashbackPaise)} CB</span>`
-          : '';
-
-        return `
-          <div class="py-3 px-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-sm font-bold text-slate-900">${escapeHtml(t.tag)}</span>
-                <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${escapeHtml(b ? b.name : 'Bucket')}</span>
-                ${reimburseBadge}
-                ${cbBadge}
-              </div>
-              <p class="text-xs text-slate-500 mt-0.5 truncate">
-                ${t.date} · ${escapeHtml(t.payerLabel)}${t.note ? ' · ' + escapeHtml(t.note) : ''}
-              </p>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-sm font-extrabold text-slate-900 tabular-nums">${fmtINR(t.amountPaise)}</span>
-              <button type="button" data-edit-tx="${t.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" title="Edit">
-                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-              </button>
-              <button type="button" data-del-tx="${t.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Delete">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-          </div>
-        `;
-      }
-
-      function attachTxRowActions(container) {
-        container.querySelectorAll('[data-edit-tx]').forEach(btn => {
-          btn.addEventListener('click', () => openTxModal(null, btn.dataset.editTx));
-        });
-        container.querySelectorAll('[data-del-tx]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.transactions = state.transactions.filter(t => t.id !== btn.dataset.delTx);
-            saveState();
-            showToast('Transaction deleted');
+            currentMonth = btn.dataset.jumpMonth;
+            drilldownBucketId = null;
+            document.getElementById('past-months-panel').classList.add('hidden');
             renderAll();
           });
         });
-      }
 
-      function renderTransactionsTab() {
-        const bSel = document.getElementById('filter-bucket');
-        const prevVal = bSel.value;
-        bSel.innerHTML = '<option value="all">All Buckets</option>' +
-          state.buckets.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
-        bSel.value = state.buckets.some(b => b.id === prevVal) ? prevVal : 'all';
-
+        // Drilldown / Month Ledger
         const q = document.getElementById('filter-search').value.trim().toLowerCase();
-        const bFilter = bSel.value;
-        const pFilter = document.getElementById('filter-payer').value;
-
-        let list = getMonthTransactions(currentMonth);
-        if (bFilter !== 'all') list = list.filter(t => t.bucketId === bFilter);
-        if (pFilter === 'pending') list = list.filter(t => t.needsReimburse && !t.settled);
-        else if (pFilter !== 'all') list = list.filter(t => t.payerType === pFilter);
+        let list = monthTxs;
+        if (drilldownBucketId) list = list.filter(t => t.bucketId === drilldownBucketId);
         if (q) {
           list = list.filter(t =>
             (t.tag || '').toLowerCase().includes(q) ||
@@ -1035,49 +1070,106 @@ function jsonOut(obj) {
             (t.payerLabel || '').toLowerCase().includes(q)
           );
         }
+        const sum = list.reduce((s, t) => s + t.amountPaise, 0);
+        document.getElementById('drilldown-title').textContent = drilldownBucketId
+          ? `${findBucketName(currentMonth, drilldownBucketId)} — Breakdown`
+          : `All ${formatMonthLabel(currentMonth)} Entries`;
+        document.getElementById('drilldown-stats').textContent = `${list.length} item${list.length !== 1 ? 's' : ''} · Total ${fmtINR(sum)}`;
+        document.getElementById('btn-drilldown-clear').classList.toggle('hidden', !drilldownBucketId);
 
-        const total = list.reduce((s, t) => s + t.amountPaise, 0);
-        document.getElementById('tx-filtered-total').textContent = `Total: ${fmtINR(total)} (${list.length})`;
+        const ddList = document.getElementById('drilldown-list');
+        ddList.innerHTML = list.length
+          ? list.map(t => {
+              const bName = findBucketName(t.month, t.bucketId);
+              const badge = t.needsReimburse
+                ? (t.settled
+                    ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">Settled</span>'
+                    : '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Owed</span>')
+                : '';
+              return `
+                <div class="py-3 flex items-center justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-sm font-bold text-slate-900">${escapeHtml(t.tag || bName)}</span>
+                      <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(bName)}</span>
+                      ${badge}
+                    </div>
+                    <p class="text-[11px] text-slate-500 truncate mt-0.5">${t.date} · ${escapeHtml(t.payerLabel)}${t.note ? ' · ' + escapeHtml(t.note) : ''}</p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="text-sm font-extrabold text-slate-900 tabular-nums">${fmtINR(t.amountPaise)}</span>
+                    <button type="button" data-edit-tx="${t.id}" class="p-1.5 text-slate-400 hover:text-slate-700" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" data-del-tx="${t.id}" class="p-1.5 text-slate-400 hover:text-rose-600" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>
+              `;
+            }).join('')
+          : '<p class="text-xs text-slate-400 py-6 text-center">No entries for this view yet.</p>';
 
-        const container = document.getElementById('transactions-list');
-        container.innerHTML = list.length
-          ? list.map(renderTxRowHtml).join('')
-          : '<div class="p-8 text-center text-sm text-slate-500">No matching transactions for ' + formatMonthLabel(currentMonth) + '.</div>';
-        attachTxRowActions(container);
+        ddList.querySelectorAll('[data-edit-tx]').forEach(btn => {
+          btn.addEventListener('click', () => startEditTx(btn.dataset.editTx));
+        });
+        ddList.querySelectorAll('[data-del-tx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.transactions = state.transactions.filter(t => t.id !== btn.dataset.delTx);
+            saveState();
+            showToast('Deleted');
+            renderAll();
+          });
+        });
       }
 
+      function startEditTx(txId) {
+        const t = state.transactions.find(x => x.id === txId);
+        if (!t) return;
+        document.getElementById('add-form-heading').textContent = 'Edit Expense';
+        document.getElementById('quick-edit-id').value = t.id;
+        document.getElementById('quick-amount').value = (t.amountPaise / 100).toFixed(2);
+        document.getElementById('quick-date').value = t.date;
+        document.getElementById('quick-desc').value = t.note || t.tag || '';
+        quickBucketId = t.bucketId;
+        quickPayMode = t.payerType;
+        quickCardId = t.cardId || (state.cards[0] ? state.cards[0].id : null);
+        document.getElementById('btn-quick-save').textContent = 'Update Expense';
+        document.getElementById('btn-quick-cancel-edit').classList.remove('hidden');
+        setTab('add');
+      }
+
+      function resetQuickAddForm() {
+        document.getElementById('add-form-heading').textContent = 'Add Expense';
+        document.getElementById('quick-edit-id').value = '';
+        document.getElementById('quick-amount').value = '';
+        document.getElementById('quick-desc').value = '';
+        document.getElementById('btn-quick-save').textContent = 'Save Expense';
+        document.getElementById('btn-quick-cancel-edit').classList.add('hidden');
+      }
+
+      // ==================== RENDER: SETTLE TAB (#settle) ====================
       function renderSettleTab() {
         const pending = state.transactions
           .filter(t => t.needsReimburse && !t.settled)
           .sort((a, b) => b.date.localeCompare(a.date));
 
-        // Keep selected IDs valid; default select all if empty
-        const pendingIdSet = new Set(pending.map(t => t.id));
-        selectedPendingIds.forEach(id => { if (!pendingIdSet.has(id)) selectedPendingIds.delete(id); });
-        if (selectedPendingIds.size === 0 && pending.length > 0) {
-          pending.forEach(t => selectedPendingIds.add(t.id));
-        }
+        const idSet = new Set(pending.map(t => t.id));
+        selectedPendingIds.forEach(id => { if (!idSet.has(id)) selectedPendingIds.delete(id); });
+        if (selectedPendingIds.size === 0 && pending.length > 0) pending.forEach(t => selectedPendingIds.add(t.id));
 
         const listEl = document.getElementById('pending-settle-list');
         if (!pending.length) {
-          listEl.innerHTML = '<div class="p-8 text-center text-sm text-emerald-700 bg-emerald-50/50 font-medium">All caught up! Zero pending reimbursements.</div>';
+          listEl.innerHTML = '<div class="p-7 text-center text-sm text-emerald-700 bg-emerald-50/50 font-semibold">All caught up! ₹0.00 pending.</div>';
         } else {
-          listEl.innerHTML = pending.map(t => {
-            const checked = selectedPendingIds.has(t.id) ? 'checked' : '';
-            const b = state.buckets.find(x => x.id === t.bucketId);
-            return `
-              <label class="flex items-center justify-between gap-3 p-3.5 hover:bg-slate-50 cursor-pointer">
-                <div class="flex items-center gap-3 min-w-0">
-                  <input type="checkbox" data-pending-id="${t.id}" ${checked} class="pending-chk w-4 h-4 accent-amber-600 rounded shrink-0">
-                  <div class="min-w-0">
-                    <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(t.tag)} <span class="font-normal text-xs text-slate-500">(${escapeHtml(b ? b.name : '')})</span></p>
-                    <p class="text-xs text-slate-500 truncate">${t.date} · ${escapeHtml(t.payerLabel)}${t.note ? ' · ' + escapeHtml(t.note) : ''}</p>
-                  </div>
+          listEl.innerHTML = pending.map(t => `
+            <label class="flex items-center justify-between gap-3 p-3.5 hover:bg-slate-50 cursor-pointer">
+              <div class="flex items-center gap-3 min-w-0">
+                <input type="checkbox" data-pending-id="${t.id}" ${selectedPendingIds.has(t.id) ? 'checked' : ''} class="pending-chk w-4 h-4 accent-amber-600 rounded">
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(t.tag || findBucketName(t.month, t.bucketId))}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${t.date} · ${escapeHtml(t.payerLabel)}${t.note ? ' · ' + escapeHtml(t.note) : ''}</p>
                 </div>
-                <span class="text-sm font-extrabold text-slate-900 tabular-nums shrink-0">${fmtINR(t.amountPaise)}</span>
-              </label>
-            `;
-          }).join('');
+              </div>
+              <span class="text-sm font-extrabold text-slate-900 tabular-nums shrink-0">${fmtINR(t.amountPaise)}</span>
+            </label>
+          `).join('');
         }
 
         listEl.querySelectorAll('.pending-chk').forEach(chk => {
@@ -1087,22 +1179,20 @@ function jsonOut(obj) {
             updateSettleSelectedTotal(pending);
           });
         });
-
         updateSettleSelectedTotal(pending);
 
-        // History
         const histEl = document.getElementById('settlement-history-list');
         histEl.innerHTML = state.settlements.length
           ? state.settlements.slice().reverse().map(s => `
               <div class="py-3 flex items-center justify-between gap-3">
                 <div>
-                  <p class="text-sm font-bold text-slate-900">${s.date} · ${s.count} expense${s.count > 1 ? 's' : ''} settled</p>
-                  <p class="text-xs text-slate-500">${escapeHtml(s.note || 'Marked settled')}</p>
+                  <p class="text-xs font-bold text-slate-900">${s.date} · ${s.count} item${s.count > 1 ? 's' : ''}</p>
+                  <p class="text-[11px] text-slate-500">${escapeHtml(s.note || 'Settled')}</p>
                 </div>
                 <span class="text-sm font-extrabold text-emerald-700 tabular-nums">${fmtINR(s.amountPaise)}</span>
               </div>
             `).join('')
-          : '<p class="text-xs text-slate-500 py-4">No settlements logged yet.</p>';
+          : '<p class="text-xs text-slate-400 py-4">No settlements yet.</p>';
       }
 
       function updateSettleSelectedTotal(pending) {
@@ -1111,43 +1201,36 @@ function jsonOut(obj) {
         document.getElementById('btn-confirm-settle').disabled = sum === 0;
       }
 
-      function renderCashbackTab() {
+      // ==================== RENDER: MORE TAB (#more) ====================
+      function renderMoreTab() {
+        document.getElementById('cb-month-label').textContent = formatMonthLabel(currentMonth);
         const monthTxs = getMonthTransactions(currentMonth);
         const ccTxs = monthTxs.filter(t => t.payerType === 'husband_cc');
-        const totalSpend = ccTxs.reduce((s, t) => s + t.amountPaise, 0);
-        const totalCB = ccTxs.reduce((s, t) => s + (t.cashbackPaise || 0), 0);
+        document.getElementById('cb-total-spend').textContent = fmtINR(ccTxs.reduce((s, t) => s + t.amountPaise, 0));
+        document.getElementById('cb-total-earned').textContent = fmtINR(ccTxs.reduce((s, t) => s + (t.cashbackPaise || 0), 0));
         const monthUsage = (state.cashbackUsage || []).filter(u => u.month === currentMonth);
-        const totalAllocated = monthUsage.reduce((s, u) => s + u.amountPaise, 0);
-
-        document.getElementById('cb-total-spend').textContent = fmtINR(totalSpend);
-        document.getElementById('cb-total-earned').textContent = fmtINR(totalCB);
-        document.getElementById('cb-total-allocated').textContent = fmtINR(totalAllocated);
+        document.getElementById('cb-total-allocated').textContent = fmtINR(monthUsage.reduce((s, u) => s + u.amountPaise, 0));
 
         const cardsEl = document.getElementById('cards-list');
         cardsEl.innerHTML = state.cards.map(c => {
           const cTxs = ccTxs.filter(t => t.cardId === c.id);
-          const cSpend = cTxs.reduce((s, t) => s + t.amountPaise, 0);
           const cCB = cTxs.reduce((s, t) => s + (t.cashbackPaise || 0), 0);
           return `
-            <div class="border border-slate-200 rounded-xl p-4 flex items-center justify-between gap-3">
+            <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
               <div>
-                <p class="text-sm font-bold text-slate-900">${escapeHtml(c.name)}</p>
-                <p class="text-xs text-slate-500 mt-0.5">Default ${c.rate}% CB · ${cTxs.length} spends (${fmtINR(cSpend)})</p>
+                <p class="text-xs font-bold text-slate-900">${escapeHtml(c.name)}</p>
+                <p class="text-[11px] text-slate-500">${c.rate}% CB · ${cTxs.length} spends</p>
               </div>
               <div class="text-right">
-                <p class="text-sm font-extrabold text-emerald-700 tabular-nums">+${fmtINR(cCB)}</p>
-                <button type="button" data-del-card="${c.id}" class="text-[11px] text-slate-400 hover:text-rose-600 mt-0.5">Remove</button>
+                <p class="text-xs font-extrabold text-emerald-700 tabular-nums">+${fmtINR(cCB)}</p>
+                <button type="button" data-del-card="${c.id}" class="text-[10px] text-slate-400 hover:text-rose-600">Remove</button>
               </div>
             </div>
           `;
         }).join('');
-
         cardsEl.querySelectorAll('[data-del-card]').forEach(btn => {
           btn.addEventListener('click', () => {
-            if (state.cards.length <= 1) {
-              showToast('Keep at least one card');
-              return;
-            }
+            if (state.cards.length <= 1) { showToast('Keep at least 1 card'); return; }
             state.cards = state.cards.filter(c => c.id !== btn.dataset.delCard);
             saveState();
             renderAll();
@@ -1157,19 +1240,18 @@ function jsonOut(obj) {
         const useEl = document.getElementById('cb-usage-list');
         useEl.innerHTML = monthUsage.length
           ? monthUsage.map(u => `
-              <div class="py-3 flex items-center justify-between gap-3">
+              <div class="py-2 flex items-center justify-between gap-2">
                 <div>
-                  <p class="text-sm font-bold text-slate-900">${escapeHtml(u.destination)}</p>
-                  <p class="text-xs text-slate-500">${u.date}</p>
+                  <p class="text-xs font-bold text-slate-900">${escapeHtml(u.destination)}</p>
+                  <p class="text-[11px] text-slate-500">${u.date}</p>
                 </div>
                 <div class="flex items-center gap-2">
-                  <span class="text-sm font-extrabold text-slate-900 tabular-nums">${fmtINR(u.amountPaise)}</span>
-                  <button type="button" data-del-cb="${u.id}" class="p-1 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  <span class="text-xs font-extrabold tabular-nums">${fmtINR(u.amountPaise)}</span>
+                  <button type="button" data-del-cb="${u.id}" class="text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                 </div>
               </div>
             `).join('')
-          : '<p class="text-xs text-slate-500 py-4">No cashback usage logged for this month yet.</p>';
-
+          : '<p class="text-xs text-slate-400 py-2">No cashback usage logged this month.</p>';
         useEl.querySelectorAll('[data-del-cb]').forEach(btn => {
           btn.addEventListener('click', () => {
             state.cashbackUsage = state.cashbackUsage.filter(u => u.id !== btn.dataset.delCb);
@@ -1177,102 +1259,31 @@ function jsonOut(obj) {
             renderAll();
           });
         });
-      }
 
-      function renderSetupTab() {
         document.getElementById('sync-url').value = syncConfig.url || DEFAULT_SYNC_URL;
         document.getElementById('sync-pin').value = syncConfig.pin || '';
         document.getElementById('sync-auto').checked = !!syncConfig.autoSync;
-        document.getElementById('gas-code-block').textContent = GAS_SCRIPT;
       }
 
-      // Transaction Modal Logic
-      function openTxModal(preselectBucketId, editTxId) {
-        const modal = document.getElementById('modal-tx');
-        const bSel = document.getElementById('tx-bucket');
-        const pSel = document.getElementById('tx-payer');
-
-        bSel.innerHTML = state.buckets.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
-        pSel.innerHTML = [
-          `<option value="wife|">Wife's Pool (UPI / Bank / Cash)</option>`,
-          ...state.cards.map(c => `<option value="husband_cc|${c.id}">${escapeHtml(c.name)} (CC · ${c.rate}% CB)</option>`),
-          `<option value="husband_bank|">Husband Bank / UPI</option>`
-        ].join('');
-
-        const tagsEl = document.getElementById('quick-tags');
-        tagsEl.innerHTML = QUICK_TAGS.map(tg => `<button type="button" data-qtag="${tg}" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-100 hover:text-brand-800 text-slate-700 font-medium transition">${tg}</button>`).join('');
-        tagsEl.querySelectorAll('[data-qtag]').forEach(btn => {
-          btn.addEventListener('click', () => { document.getElementById('tx-tag').value = btn.dataset.qtag; });
-        });
-
-        const existing = editTxId ? state.transactions.find(t => t.id === editTxId) : null;
-        if (existing) {
-          document.getElementById('modal-tx-title').textContent = 'Edit Expense';
-          document.getElementById('tx-id').value = existing.id;
-          document.getElementById('tx-amount').value = (existing.amountPaise / 100).toFixed(2);
-          document.getElementById('tx-date').value = existing.date;
-          bSel.value = existing.bucketId;
-          document.getElementById('tx-tag').value = existing.tag;
-          pSel.value = existing.payerType + '|' + (existing.cardId || '');
-          document.getElementById('tx-needs-reimburse').checked = !!existing.needsReimburse;
-          document.getElementById('tx-cb-amount').value = ((existing.cashbackPaise || 0) / 100).toFixed(2);
-          document.getElementById('tx-note').value = existing.note || '';
-          updateTxDynamicFields(false);
+      // ==================== MONTHLY SPLIT MODAL ====================
+      function ensurePlanExists(ym, copyFromPrev) {
+        if (state.monthlyPlans[ym]) return;
+        const keys = Object.keys(state.monthlyPlans).sort().reverse();
+        const prev = keys.find(k => k < ym) || keys[0];
+        if (copyFromPrev && prev && state.monthlyPlans[prev]) {
+          state.monthlyPlans[ym] = JSON.parse(JSON.stringify(state.monthlyPlans[prev]));
         } else {
-          document.getElementById('modal-tx-title').textContent = 'Add Expense';
-          document.getElementById('tx-id').value = '';
-          document.getElementById('tx-amount').value = '';
-          document.getElementById('tx-date').value = currentMonth + '-20';
-          if (preselectBucketId) bSel.value = preselectBucketId;
-          document.getElementById('tx-tag').value = '';
-          pSel.value = state.cards.length ? 'husband_cc|' + state.cards[0].id : 'wife|';
-          document.getElementById('tx-note').value = '';
-          updateTxDynamicFields(true);
+          state.monthlyPlans[ym] = { salaryPaise: 10000000, buckets: defaultBucketsTemplate() };
         }
-
-        modal.classList.remove('hidden');
-        document.getElementById('tx-amount').focus();
+        saveState();
       }
 
-      function updateTxDynamicFields(autoSetDefaults) {
-        const bId = document.getElementById('tx-bucket').value;
-        const bucket = state.buckets.find(b => b.id === bId);
-        const [payerType, cardId] = document.getElementById('tx-payer').value.split('|');
-        const amountPaise = toPaise(document.getElementById('tx-amount').value);
-
-        const reimburseBox = document.getElementById('tx-reimburse-box');
-        const reimburseChk = document.getElementById('tx-needs-reimburse');
-        if (payerType === 'wife') {
-          reimburseBox.classList.add('hidden');
-          reimburseChk.checked = false;
-        } else {
-          reimburseBox.classList.remove('hidden');
-          if (autoSetDefaults) {
-            reimburseChk.checked = !!(bucket && bucket.owner === 'wife');
-          }
-        }
-
-        const cbRow = document.getElementById('tx-cashback-row');
-        if (payerType === 'husband_cc') {
-          cbRow.classList.remove('hidden');
-          const card = state.cards.find(c => c.id === cardId);
-          if (card) {
-            document.getElementById('tx-cb-rate-hint').textContent = `${card.name} (${card.rate}% CB)`;
-            if (autoSetDefaults) {
-              const est = Math.round(amountPaise * (card.rate / 100));
-              document.getElementById('tx-cb-amount').value = (est / 100).toFixed(2);
-            }
-          }
-        } else {
-          cbRow.classList.add('hidden');
-          document.getElementById('tx-cb-amount').value = '0';
-        }
-      }
-
-      // Bucket Editor Modal
       function openBucketsModal() {
+        ensurePlanExists(currentMonth, true);
+        const plan = state.monthlyPlans[currentMonth];
+        document.getElementById('buckets-modal-month').textContent = formatMonthLabel(currentMonth);
         const listEl = document.getElementById('bucket-editor-list');
-        listEl.innerHTML = state.buckets.map(b => `
+        listEl.innerHTML = plan.buckets.map(b => `
           <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
             <div class="flex-1 min-w-0">
               <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(b.name)}</p>
@@ -1285,22 +1296,14 @@ function jsonOut(obj) {
 
         listEl.querySelectorAll('[data-bucket-limit]').forEach(inp => {
           inp.addEventListener('change', () => {
-            const b = state.buckets.find(x => x.id === inp.dataset.bucketLimit);
-            if (b) {
-              b.limitPaise = toPaise(inp.value);
-              saveState();
-              renderOverview();
-            }
+            const b = plan.buckets.find(x => x.id === inp.dataset.bucketLimit);
+            if (b) { b.limitPaise = toPaise(inp.value); saveState(); renderBudgetTab(); }
           });
         });
-
         listEl.querySelectorAll('[data-del-bucket]').forEach(btn => {
           btn.addEventListener('click', () => {
-            if (state.buckets.length <= 1) {
-              showToast('Keep at least one bucket');
-              return;
-            }
-            state.buckets = state.buckets.filter(b => b.id !== btn.dataset.delBucket);
+            if (plan.buckets.length <= 1) { showToast('Keep at least 1 bucket'); return; }
+            plan.buckets = plan.buckets.filter(b => b.id !== btn.dataset.delBucket);
             saveState();
             openBucketsModal();
             renderAll();
@@ -1311,21 +1314,11 @@ function jsonOut(obj) {
         if (window.lucide) lucide.createIcons();
       }
 
-      // Google Sheets Sync (works once user hosts HTML on GitHub Pages/Netlify)
+      // ==================== GOOGLE SHEETS SYNC ====================
       async function pushToSheets(silent) {
         const msg = document.getElementById('sync-status-msg');
-        if (!syncConfig.url || !syncConfig.url.startsWith('https://script.google.com/')) {
-          if (!silent) {
-            msg.textContent = 'Enter a valid https://script.google.com/... Web App URL first.';
-            showToast('Enter a valid Apps Script URL');
-          }
-          return;
-        }
-        if (!syncConfig.pin) {
-          if (!silent) showToast('Enter your 4-digit PIN first');
-          return;
-        }
-        if (!silent) msg.textContent = 'Pushing data to Google Sheets...';
+        if (!syncConfig.url || !isPinValid()) return false;
+        if (!silent) msg.textContent = 'Pushing to Google Sheets...';
         try {
           const res = await fetch(syncConfig.url, {
             method: 'POST',
@@ -1334,64 +1327,58 @@ function jsonOut(obj) {
           });
           const data = await res.json();
           if (data.ok) {
-            const t = new Date().toLocaleTimeString();
-            lastSyncNote = 'Synced to Google Sheets at ' + t;
-            msg.textContent = lastSyncNote;
-            renderSyncBanner();
-            if (!silent) showToast('Pushed to Google Sheets!');
+            const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            syncPillStatus = 'Synced ' + t;
+            msg.textContent = 'Pushed to Google Sheets at ' + t;
+            updateHeaderSyncPill();
+            if (!silent) showToast('Synced to Sheet!');
+            return true;
           } else {
-            msg.textContent = 'Sync error: ' + (data.error || 'Invalid PIN');
-            if (!silent) showToast('Sync rejected: check PIN');
+            msg.textContent = 'Rejected: ' + (data.error || 'Invalid PIN');
+            if (!silent) showToast('Invalid PIN');
+            return false;
           }
         } catch (err) {
-          if (!silent) {
-            msg.textContent = 'Live sync activates once you host this HTML file on GitHub Pages.';
-            showToast('Live sync activates once hosted');
-          }
+          if (!silent) msg.textContent = 'Offline or preview mode — live sync works on your GitHub Pages link.';
+          return false;
         }
       }
 
       async function pullFromSheets(silent) {
         const msg = document.getElementById('sync-status-msg');
-        if (!syncConfig.url || !syncConfig.url.startsWith('https://script.google.com/')) {
-          if (!silent) msg.textContent = 'Enter a valid https://script.google.com/... Web App URL first.';
-          return;
-        }
-        if (!syncConfig.pin) {
-          if (!silent) showToast('Enter your 4-digit PIN first');
-          return;
-        }
-        if (!silent) msg.textContent = 'Pulling latest data from Google Sheets...';
+        if (!syncConfig.url || !isPinValid()) return { ok: false, offline: true };
+        if (!silent) msg.textContent = 'Pulling from Google Sheets...';
         try {
-          const url = syncConfig.url + '?pin=' + encodeURIComponent(syncConfig.pin);
-          const res = await fetch(url);
+          const res = await fetch(syncConfig.url + '?pin=' + encodeURIComponent(syncConfig.pin));
           const data = await res.json();
-          if (data.ok && data.state) {
-            state = data.state;
-            saveState(true);
-            const t = new Date().toLocaleTimeString();
-            lastSyncNote = 'Synced from Google Sheets at ' + t;
-            msg.textContent = lastSyncNote;
+          if (data.ok) {
+            if (data.state) {
+              state = migrateState(data.state);
+              saveState(true);
+            }
+            const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            syncPillStatus = 'Synced ' + t;
+            msg.textContent = data.state ? ('Pulled from Sheet at ' + t) : 'Connected! Sheet is empty — Push to initialize.';
             renderAll();
-            if (!silent) showToast('Pulled latest data!');
-          } else if (data.ok && !data.state) {
-            if (!silent) msg.textContent = 'Sheet is empty right now — tap "Push Data to Sheet" to initialize it.';
+            if (!silent) showToast('Synced with Sheet!');
+            return { ok: true };
           } else {
-            msg.textContent = 'Sync error: ' + (data.error || 'Invalid PIN');
-            if (!silent) showToast('Sync rejected: check PIN');
+            msg.textContent = 'Invalid PIN';
+            if (!silent) showToast('Invalid PIN');
+            return { ok: false, invalidPin: true };
           }
         } catch (err) {
-          if (!silent) {
-            msg.textContent = 'Live sync activates once you host this HTML file on GitHub Pages.';
-            showToast('Live sync activates once hosted');
-          }
+          if (!silent) msg.textContent = 'Offline or preview mode — live sync works on your GitHub Pages link.';
+          return { ok: false, offline: true };
         }
       }
 
-      // Event Listeners
+      // ==================== EVENT LISTENERS ====================
       document.querySelectorAll('.nav-btn, .mob-nav-btn').forEach(btn => {
         btn.addEventListener('click', () => setTab(btn.dataset.tab));
       });
+      document.getElementById('btn-brand-home').addEventListener('click', () => setTab('budget'));
+      window.addEventListener('hashchange', () => setTab(getTabFromHash(), false));
 
       document.getElementById('btn-prev-month').addEventListener('click', () => {
         currentMonth = shiftMonth(currentMonth, -1);
@@ -1403,133 +1390,207 @@ function jsonOut(obj) {
         drilldownBucketId = null;
         renderAll();
       });
+      document.getElementById('btn-quick-sync').addEventListener('click', () => {
+        if (!isPinValid()) { document.getElementById('pin-lock-screen').classList.remove('hidden'); return; }
+        pullFromSheets(false);
+      });
 
-      document.getElementById('btn-header-add').addEventListener('click', () => openTxModal(null, null));
-      document.getElementById('btn-fab-add').addEventListener('click', () => openTxModal(null, null));
-      document.getElementById('btn-drilldown-add').addEventListener('click', () => openTxModal(drilldownBucketId, null));
-      document.getElementById('btn-drilldown-close').addEventListener('click', () => { drilldownBucketId = null; renderOverview(); });
-      document.getElementById('btn-go-settle').addEventListener('click', () => setTab('settle'));
-
-      // Close modals
-      document.getElementById('btn-close-tx-modal').addEventListener('click', () => document.getElementById('modal-tx').classList.add('hidden'));
-      document.getElementById('btn-close-salary-modal').addEventListener('click', () => document.getElementById('modal-salary').classList.add('hidden'));
-      document.getElementById('btn-close-buckets-modal').addEventListener('click', () => document.getElementById('modal-buckets').classList.add('hidden'));
-      document.getElementById('btn-close-card-modal').addEventListener('click', () => document.getElementById('modal-card').classList.add('hidden'));
-      document.getElementById('btn-close-cb-modal').addEventListener('click', () => document.getElementById('modal-cb-use').classList.add('hidden'));
-
-      // Dynamic TX fields
-      document.getElementById('tx-bucket').addEventListener('change', () => updateTxDynamicFields(true));
-      document.getElementById('tx-payer').addEventListener('change', () => updateTxDynamicFields(true));
-      document.getElementById('tx-amount').addEventListener('input', () => updateTxDynamicFields(true));
-
-      // Submit TX
-      document.getElementById('form-tx').addEventListener('submit', e => {
+      // PIN Unlock Form
+      document.getElementById('form-pin-unlock').addEventListener('submit', async e => {
         e.preventDefault();
-        const id = document.getElementById('tx-id').value || ('tx_' + Date.now());
-        const amountPaise = toPaise(document.getElementById('tx-amount').value);
-        if (amountPaise <= 0) return;
-        const date = document.getElementById('tx-date').value;
-        const month = date.slice(0, 7);
-        const bucketId = document.getElementById('tx-bucket').value;
-        const tag = document.getElementById('tx-tag').value.trim();
-        const [payerType, cardId] = document.getElementById('tx-payer').value.split('|');
-        let payerLabel = "Wife's Pool (UPI/Cash)";
-        if (payerType === 'husband_bank') payerLabel = 'Husband Bank / UPI';
-        if (payerType === 'husband_cc') {
-          const c = state.cards.find(x => x.id === cardId);
-          payerLabel = (c ? c.name : 'Credit Card') + ' (CC)';
-        }
-        const needsReimburse = payerType !== 'wife' && document.getElementById('tx-needs-reimburse').checked;
-        const cashbackPaise = payerType === 'husband_cc' ? toPaise(document.getElementById('tx-cb-amount').value) : 0;
-        const note = document.getElementById('tx-note').value.trim();
+        const pin = document.getElementById('unlock-pin-input').value.trim();
+        const remember = document.getElementById('unlock-remember').value;
+        const errEl = document.getElementById('unlock-error');
+        const btn = document.getElementById('btn-unlock-submit');
+        errEl.classList.add('hidden');
+        btn.textContent = 'Checking PIN...';
+        btn.disabled = true;
 
-        const idx = state.transactions.findIndex(t => t.id === id);
+        syncConfig.pin = pin;
+        if (remember === '7d') syncConfig.pinExpiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
+        else if (remember === '24h') syncConfig.pinExpiresAt = Date.now() + 24 * 60 * 60 * 1000;
+        else syncConfig.pinExpiresAt = null;
+
+        const res = await pullFromSheets(true);
+        btn.textContent = 'Unlock & Sync';
+        btn.disabled = false;
+
+        if (res.invalidPin) {
+          syncConfig.pin = '';
+          errEl.textContent = 'Wrong PIN. Please try again.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        saveSyncConfig();
+        document.getElementById('pin-lock-screen').classList.add('hidden');
+        renderAll();
+        showToast(res.ok ? 'Unlocked & Synced!' : 'Unlocked (Local Mode)');
+      });
+
+      document.getElementById('btn-skip-pin').addEventListener('click', () => {
+        document.getElementById('pin-lock-screen').classList.add('hidden');
+        showToast('Previewing in local mode');
+      });
+
+      document.getElementById('btn-lock-app').addEventListener('click', () => {
+        syncConfig.pin = '';
+        syncConfig.pinExpiresAt = null;
+        saveSyncConfig();
+        document.getElementById('unlock-pin-input').value = '';
+        document.getElementById('pin-lock-screen').classList.remove('hidden');
+      });
+
+      // Quick Add Form
+      document.querySelectorAll('.paymode-btn').forEach(btn => {
+        btn.addEventListener('click', () => { quickPayMode = btn.dataset.paymode; renderAddTab(); });
+      });
+      document.getElementById('quick-date').addEventListener('change', renderAddTab);
+      document.getElementById('btn-add-page-setup-month').addEventListener('click', () => {
+        currentMonth = document.getElementById('quick-date').value.slice(0, 7);
+        setTab('budget');
+      });
+      document.getElementById('btn-quick-cancel-edit').addEventListener('click', () => {
+        resetQuickAddForm();
+        setTab('budget');
+      });
+      document.getElementById('btn-copy-add-link').addEventListener('click', () => {
+        const base = window.location.href.split('#')[0];
+        copyText(base + '#add', 'Quick Add (#add) link copied!');
+      });
+
+      document.getElementById('form-quick-add').addEventListener('submit', e => {
+        e.preventDefault();
+        const amountPaise = toPaise(document.getElementById('quick-amount').value);
+        if (amountPaise <= 0) return;
+        const date = document.getElementById('quick-date').value || getTodayISO();
+        const month = date.slice(0, 7);
+        const buckets = getFallbackBuckets(month);
+        const bucket = buckets.find(b => b.id === quickBucketId) || buckets[0];
+        const desc = document.getElementById('quick-desc').value.trim();
+
+        let payerLabel = "Wife's Pool";
+        let cardId = null;
+        let cashbackPaise = 0;
+        if (quickPayMode === 'husband_bank') payerLabel = 'My UPI / Bank';
+        if (quickPayMode === 'husband_cc') {
+          const card = state.cards.find(c => c.id === quickCardId) || state.cards[0];
+          if (card) {
+            cardId = card.id;
+            payerLabel = card.name + ' (CC)';
+            cashbackPaise = Math.round(amountPaise * (card.rate / 100));
+          }
+        }
+        const needsReimburse = quickPayMode !== 'wife' && !!(bucket && bucket.owner === 'wife');
+
+        const editId = document.getElementById('quick-edit-id').value;
+        const idx = editId ? state.transactions.findIndex(t => t.id === editId) : -1;
         const existing = idx >= 0 ? state.transactions[idx] : null;
         const record = {
-          id, month, date, bucketId, tag, amountPaise, payerType,
-          cardId: cardId || null, payerLabel, needsReimburse,
+          id: editId || ('tx_' + Date.now()),
+          month, date,
+          bucketId: bucket.id,
+          tag: desc || bucket.name,
+          amountPaise,
+          payerType: quickPayMode,
+          cardId, payerLabel, needsReimburse,
           settled: existing ? existing.settled : false,
-          cashbackPaise, note
+          cashbackPaise,
+          note: ''
         };
         if (idx >= 0) state.transactions[idx] = record;
         else state.transactions.push(record);
 
         currentMonth = month;
         saveState();
-        document.getElementById('modal-tx').classList.add('hidden');
-        showToast(idx >= 0 ? 'Expense updated' : 'Expense saved');
+        resetQuickAddForm();
+        showToast(idx >= 0 ? 'Expense updated!' : `Saved ${fmtINR(amountPaise)}!`);
         renderAll();
       });
 
-      // Salary modal
+      // Budget Tab Actions
+      document.getElementById('btn-toggle-history').addEventListener('click', () => {
+        document.getElementById('past-months-panel').classList.toggle('hidden');
+      });
+      document.getElementById('btn-close-history').addEventListener('click', () => {
+        document.getElementById('past-months-panel').classList.add('hidden');
+      });
+      document.getElementById('btn-copy-prev-month').addEventListener('click', () => {
+        ensurePlanExists(currentMonth, true);
+        showToast(`Copied split into ${formatMonthLabel(currentMonth)}`);
+        renderAll();
+      });
+      document.getElementById('btn-start-blank-month').addEventListener('click', () => {
+        ensurePlanExists(currentMonth, false);
+        openBucketsModal();
+        renderAll();
+      });
+      document.getElementById('btn-jump-add').addEventListener('click', () => setTab('add'));
+      document.getElementById('btn-go-settle').addEventListener('click', () => setTab('settle'));
+      document.getElementById('btn-drilldown-clear').addEventListener('click', () => { drilldownBucketId = null; renderBudgetTab(); });
+      document.getElementById('filter-search').addEventListener('input', renderBudgetTab);
+
+      // Modals
       document.getElementById('btn-edit-salary').addEventListener('click', () => {
+        ensurePlanExists(currentMonth, true);
         document.getElementById('salary-modal-month').textContent = formatMonthLabel(currentMonth);
-        document.getElementById('input-salary').value = (getSalaryPaise(currentMonth) / 100).toFixed(2);
+        document.getElementById('input-salary').value = (state.monthlyPlans[currentMonth].salaryPaise / 100).toFixed(2);
         document.getElementById('modal-salary').classList.remove('hidden');
       });
+      document.getElementById('btn-close-salary-modal').addEventListener('click', () => document.getElementById('modal-salary').classList.add('hidden'));
       document.getElementById('form-salary').addEventListener('submit', e => {
         e.preventDefault();
-        state.salaries[currentMonth] = toPaise(document.getElementById('input-salary').value);
+        ensurePlanExists(currentMonth, true);
+        state.monthlyPlans[currentMonth].salaryPaise = toPaise(document.getElementById('input-salary').value);
         saveState();
         document.getElementById('modal-salary').classList.add('hidden');
-        showToast('Monthly salary updated');
+        showToast('Salary updated');
         renderAll();
       });
 
-      // Buckets modal
       document.getElementById('btn-manage-buckets').addEventListener('click', openBucketsModal);
-      document.getElementById('btn-add-bucket-inline').addEventListener('click', openBucketsModal);
+      document.getElementById('btn-close-buckets-modal').addEventListener('click', () => document.getElementById('modal-buckets').classList.add('hidden'));
       document.getElementById('form-new-bucket').addEventListener('submit', e => {
         e.preventDefault();
-        const name = document.getElementById('new-bucket-name').value.trim();
-        const limitPaise = toPaise(document.getElementById('new-bucket-limit').value);
-        const owner = document.getElementById('new-bucket-owner').value;
-        const rollover = document.getElementById('new-bucket-rollover').checked;
+        ensurePlanExists(currentMonth, true);
+        const plan = state.monthlyPlans[currentMonth];
         const colors = ['#0f9d76', '#2563eb', '#9333ea', '#db2777', '#ea580c', '#0891b2'];
-        state.buckets.push({
+        plan.buckets.push({
           id: 'b_' + Date.now(),
-          name, limitPaise, owner, rollover,
-          color: colors[state.buckets.length % colors.length]
+          name: document.getElementById('new-bucket-name').value.trim(),
+          limitPaise: toPaise(document.getElementById('new-bucket-limit').value),
+          owner: document.getElementById('new-bucket-owner').value,
+          rollover: document.getElementById('new-bucket-rollover').checked,
+          color: colors[plan.buckets.length % colors.length]
         });
         document.getElementById('new-bucket-name').value = '';
         document.getElementById('new-bucket-limit').value = '';
         saveState();
         openBucketsModal();
         renderAll();
-        showToast('Bucket added');
       });
 
-      // Filters
-      document.getElementById('filter-search').addEventListener('input', renderTransactionsTab);
-      document.getElementById('filter-bucket').addEventListener('change', renderTransactionsTab);
-      document.getElementById('filter-payer').addEventListener('change', renderTransactionsTab);
-
-      // Settle Up actions
+      // Settle Actions
       document.getElementById('btn-select-all-pending').addEventListener('click', () => {
         const pending = state.transactions.filter(t => t.needsReimburse && !t.settled);
         if (selectedPendingIds.size === pending.length) selectedPendingIds.clear();
         else pending.forEach(t => selectedPendingIds.add(t.id));
         renderSettleTab();
       });
-
       document.getElementById('btn-copy-wa-summary').addEventListener('click', () => {
         const items = state.transactions.filter(t => t.needsReimburse && !t.settled && selectedPendingIds.has(t.id));
-        if (!items.length) { showToast('Nothing selected to copy'); return; }
+        if (!items.length) { showToast('Nothing selected'); return; }
         const total = items.reduce((s, t) => s + t.amountPaise, 0);
-        const lines = items.map(t => `• ${t.date} ${t.tag}: ${fmtINR(t.amountPaise)}${t.note ? ' (' + t.note + ')' : ''}`);
-        const msg = `Online Card Spends to Settle:\n${lines.join('\n')}\nTotal: ${fmtINR(total)}`;
-        copyText(msg, 'WhatsApp summary copied!');
+        const lines = items.map(t => `• ${t.date} ${t.tag}: ${fmtINR(t.amountPaise)}`);
+        copyText(`Card Spends to Settle:\n${lines.join('\n')}\nTotal: ${fmtINR(total)}`, 'Copied for WhatsApp!');
       });
-
       document.getElementById('btn-confirm-settle').addEventListener('click', () => {
         const items = state.transactions.filter(t => t.needsReimburse && !t.settled && selectedPendingIds.has(t.id));
         if (!items.length) return;
         const total = items.reduce((s, t) => s + t.amountPaise, 0);
         items.forEach(t => { t.settled = true; });
-        const today = new Date().toISOString().slice(0, 10);
         state.settlements.push({
           id: 's_' + Date.now(),
-          date: today,
+          date: getTodayISO(),
           amountPaise: total,
           count: items.length,
           note: items.map(i => i.tag).join(', ')
@@ -1540,8 +1601,9 @@ function jsonOut(obj) {
         renderAll();
       });
 
-      // Cards & Cashback modals
+      // More Tab Actions
       document.getElementById('btn-add-card').addEventListener('click', () => document.getElementById('modal-card').classList.remove('hidden'));
+      document.getElementById('btn-close-card-modal').addEventListener('click', () => document.getElementById('modal-card').classList.add('hidden'));
       document.getElementById('form-card').addEventListener('submit', e => {
         e.preventDefault();
         state.cards.push({
@@ -1553,18 +1615,18 @@ function jsonOut(obj) {
         document.getElementById('card-rate').value = '';
         saveState();
         document.getElementById('modal-card').classList.add('hidden');
-        showToast('Credit card added');
         renderAll();
       });
 
       document.getElementById('btn-log-cb-use').addEventListener('click', () => document.getElementById('modal-cb-use').classList.remove('hidden'));
+      document.getElementById('btn-close-cb-modal').addEventListener('click', () => document.getElementById('modal-cb-use').classList.add('hidden'));
       document.getElementById('form-cb-use').addEventListener('submit', e => {
         e.preventDefault();
         state.cashbackUsage = state.cashbackUsage || [];
         state.cashbackUsage.push({
           id: 'cb_' + Date.now(),
           month: currentMonth,
-          date: new Date().toISOString().slice(0, 10),
+          date: getTodayISO(),
           amountPaise: toPaise(document.getElementById('cb-use-amount').value),
           destination: document.getElementById('cb-use-dest').value.trim()
         });
@@ -1572,76 +1634,60 @@ function jsonOut(obj) {
         document.getElementById('cb-use-dest').value = '';
         saveState();
         document.getElementById('modal-cb-use').classList.add('hidden');
-        showToast('Cashback usage logged');
         renderAll();
       });
 
-      // Setup & Export actions
       document.getElementById('btn-save-sync').addEventListener('click', () => {
         syncConfig.url = document.getElementById('sync-url').value.trim() || DEFAULT_SYNC_URL;
         syncConfig.pin = document.getElementById('sync-pin').value.trim();
+        syncConfig.pinExpiresAt = syncConfig.pin ? (Date.now() + 7 * 24 * 60 * 60 * 1000) : null;
         syncConfig.autoSync = document.getElementById('sync-auto').checked;
         saveSyncConfig();
-        renderSyncBanner();
         showToast('Sync settings saved');
         if (syncConfig.pin) pullFromSheets(false);
       });
       document.getElementById('btn-push-sync').addEventListener('click', () => pushToSheets(false));
       document.getElementById('btn-pull-sync').addEventListener('click', () => pullFromSheets(false));
-      document.getElementById('btn-quick-sync').addEventListener('click', () => {
-        if (!syncConfig.pin) setTab('setup');
-        else pullFromSheets(false);
-      });
-      document.getElementById('btn-copy-gas').addEventListener('click', () => copyText(GAS_SCRIPT, 'Apps Script code copied!'));
 
+      // Export / Clear
       document.getElementById('btn-export-csv').addEventListener('click', () => {
-        const headers = ['Date', 'Month', 'Bucket', 'Tag', 'Amount_INR', 'Paid_By', 'Needs_Reimburse', 'Settled', 'Cashback_INR', 'Note'];
-        const rows = state.transactions.map(t => {
-          const b = state.buckets.find(x => x.id === t.bucketId);
-          return [
-            t.date, t.month, b ? b.name : t.bucketId, t.tag,
-            (t.amountPaise / 100).toFixed(2), t.payerLabel,
-            t.needsReimburse ? 'Yes' : 'No', t.settled ? 'Yes' : 'No',
-            ((t.cashbackPaise || 0) / 100).toFixed(2), t.note || ''
-          ].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',');
-        });
+        const headers = ['Date', 'Month', 'Bucket', 'Description', 'Amount_INR', 'Paid_By', 'Needs_Reimburse', 'Settled', 'Cashback_INR'];
+        const rows = state.transactions.map(t => [
+          t.date, t.month, findBucketName(t.month, t.bucketId), t.tag,
+          (t.amountPaise / 100).toFixed(2), t.payerLabel,
+          t.needsReimburse ? 'Yes' : 'No', t.settled ? 'Yes' : 'No',
+          ((t.cashbackPaise || 0) / 100).toFixed(2)
+        ].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','));
         downloadFile('rupeesplit_transactions.csv', [headers.join(','), ...rows].join('\n'), 'text/csv');
       });
-
       document.getElementById('btn-export-json').addEventListener('click', () => {
         downloadFile('rupeesplit_backup.json', JSON.stringify(state, null, 2), 'application/json');
       });
-
       document.getElementById('input-import-json').addEventListener('change', e => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
           try {
-            const parsed = JSON.parse(reader.result);
-            if (parsed && Array.isArray(parsed.buckets) && Array.isArray(parsed.transactions)) {
-              state = parsed;
-              saveState();
-              renderAll();
-              showToast('Backup imported!');
-            } else {
-              showToast('Invalid backup file');
-            }
-          } catch (err) {
-            showToast('Could not parse JSON file');
-          }
+            state = migrateState(JSON.parse(r.result));
+            saveState();
+            renderAll();
+            showToast('Backup imported!');
+          } catch (err) { showToast('Invalid JSON'); }
         };
-        reader.readAsText(file);
+        r.readAsText(f);
         e.target.value = '';
       });
-
-      document.getElementById('btn-reset-demo').addEventListener('click', () => {
-        state = createSampleState();
+      document.getElementById('btn-clear-all-data').addEventListener('click', () => document.getElementById('modal-clear-confirm').classList.remove('hidden'));
+      document.getElementById('btn-cancel-clear').addEventListener('click', () => document.getElementById('modal-clear-confirm').classList.add('hidden'));
+      document.getElementById('btn-confirm-clear').addEventListener('click', () => {
+        state.transactions = [];
+        state.settlements = [];
+        state.cashbackUsage = [];
         saveState();
-        drilldownBucketId = null;
-        selectedPendingIds.clear();
+        document.getElementById('modal-clear-confirm').classList.add('hidden');
+        showToast('Cleared! Ready to start fresh.');
         renderAll();
-        showToast('Sample data restored');
       });
 
       function downloadFile(filename, content, mime) {
@@ -1656,10 +1702,16 @@ function jsonOut(obj) {
         URL.revokeObjectURL(url);
       }
 
-      // Init
-      setTab('overview');
-      if (syncConfig.autoSync && syncConfig.url && syncConfig.pin) {
-        pullFromSheets(true);
+      // INIT
+      setTab(getTabFromHash(), false);
+      if (isPinValid()) {
+        if (syncConfig.autoSync) pullFromSheets(true);
+      } else {
+        // Show PIN lock screen on hosted GitHub Pages (not in sandbox preview if offline)
+        const isHosted = window.location.protocol === 'https:' && window.location.hostname.includes('github.io');
+        if (isHosted) {
+          document.getElementById('pin-lock-screen').classList.remove('hidden');
+        }
       }
     })();
   </script>
